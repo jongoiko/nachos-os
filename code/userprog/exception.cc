@@ -88,8 +88,8 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_GetChar: {
-            char ch = synchConsole->SynchGetChar();
-            machine->WriteRegister(2, (int)ch);
+            int ch = synchConsole->SynchGetChar();
+            machine->WriteRegister(2, ch);
             break;
         }
         case SC_GetString: {

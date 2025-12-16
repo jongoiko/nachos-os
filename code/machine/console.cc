@@ -125,8 +125,8 @@ void Console::WriteDone() {
 //      Either return the character, or EOF if none buffered.
 //----------------------------------------------------------------------
 
-char Console::GetChar() {
-    char ch = incoming;
+int Console::GetChar() {
+    int ch = incoming;
 
     incoming = EOF;
     return ch;
