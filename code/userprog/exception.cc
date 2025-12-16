@@ -73,6 +73,11 @@ static void ExecuteSyscall(int syscallNumber) {
             synchConsole->SynchPutChar((char)register4);
             break;
         }
+        case SC_GetChar: {
+            char ch = synchConsole->SynchGetChar();
+            machine->WriteRegister(2, (int)ch);
+            break;
+        }
         default: {
             printf("Unexpected user mode syscall %d\n", syscallNumber);
             ASSERT(FALSE);
