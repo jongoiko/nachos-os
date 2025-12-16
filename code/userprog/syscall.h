@@ -31,6 +31,7 @@
 #define SC_Yield 10
 #define SC_PutChar 11
 #define SC_GetChar 12
+#define SC_GetString 13
 
 #ifdef IN_USER_MODE
 
@@ -132,6 +133,13 @@ void PutChar(char c);
 /* Read a character from standard input.
  */
 char GetChar(void);
+
+/* Read at most one less than size characters from standard input and store them
+ * into the buffer pointed to by s. Reading stops after an EOF or a newline. If a
+ * newline is read, it is stored into the buffer. A terminating null byte ('\0')
+ * is stored after the last character in the buffer.
+ */
+void GetString(char *s, int size);
 
 #endif // IN_USER_MODE
 
