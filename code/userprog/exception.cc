@@ -61,6 +61,24 @@ static void UpdatePC() {
 //      are in machine.h.
 //----------------------------------------------------------------------
 
+void copyStringToMachine(char *from, int to, unsigned size) {
+    unsigned i;
+    for (i = 0; i < size - 1; i++) {
+        char c = from[i];
+        machine->WriteMem(to + i, 1, c);
+    }
+    machine->WriteMem(to + i, 1, '\0');
+}
+
+void copyStringFromMachine(int from, char *to, unsigned size) {
+    for (unsigned i = 0; i < size; i++) {
+        to[i] = machine->ReadMem(to + i, 1);
+        if (to[i] == '\0') {
+            break;
+        }
+    }
+}
+
 static void ExecuteSyscall(int syscallNumber) {
     int register4 = machine->ReadRegister(4);
     switch (syscallNumber) {
@@ -72,6 +90,9 @@ static void ExecuteSyscall(int syscallNumber) {
         case SC_PutChar: {
             synchConsole->SynchPutChar((char)register4);
             break;
+        }
+        case SC_PutString: {
+            copyStringFromMachine
         }
         default: {
             printf("Unexpected user mode syscall %d\n", syscallNumber);
