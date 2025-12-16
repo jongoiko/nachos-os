@@ -24,8 +24,8 @@
 	.ent	__start
 __start:
 	jal	main
-	move	$4,$0		
-	jal	Exit	 /* if we return from main, exit(0) */
+	move $4,$2 /* Reg2: contains the return value of the main function */
+	jal	Exit
 	.end __start
 
 /* -------------------------------------------------------------

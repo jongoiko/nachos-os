@@ -28,6 +28,7 @@ extern Scheduler *scheduler;        // the ready list
 extern Interrupt *interrupt;        // interrupt status
 extern Statistics *stats;           // performance metrics
 extern Timer *timer;                // the hardware alarm clock
+extern int ERRNO;                   // error number to check if a process finish badly
 
 #ifdef USER_PROGRAM
 #include "machine.h"
