@@ -9,6 +9,7 @@
 // of liability and disclaimer of warranty provisions.
 
 #include "addrspace.h"
+#include "synchconsole.h"
 #include "console.h"
 #include "copyright.h"
 #include "synch.h"
@@ -79,4 +80,12 @@ void ConsoleTest(char *in, char *out) {
         if (ch == 'q')
             return; // if q, quit
     }
+}
+
+void SynchConsoleTest(char *in, char *out) {
+    char ch;
+    SynchConsole *synchconsole = new SynchConsole(in, out);
+    while ((ch = synchconsole->SynchGetChar()) != EOF)
+        synchconsole->SynchPutChar(ch);
+    fprintf(stderr, "Solaris: EOF detected in SynchConsole!\n");
 }

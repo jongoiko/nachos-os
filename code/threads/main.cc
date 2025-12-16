@@ -59,6 +59,7 @@ extern void ThreadTest(void),
     Copy(const char *unixFile, const char *nachosFile);
 extern void Print(char *file), PerformanceTest(void);
 extern void StartProcess(char *file), ConsoleTest(char *in, char *out);
+extern void SynchConsoleTest(char *in, char *out);
 extern void MailTest(int networkID);
 
 //----------------------------------------------------------------------
@@ -106,6 +107,15 @@ int main(int argc, char **argv) {
             interrupt->Halt(); // once we start the console, then
                                // Nachos will loop forever waiting
                                // for console input
+        } else if (!strcmp(*argv, "-sc")) { // test the synch console
+            if (argc == 1)
+                SynchConsoleTest(NULL, NULL);
+            else {
+                ASSERT(argc > 2);
+                SynchConsoleTest(*(argv + 1), *(argv + 2));
+                argCount = 3;
+            }
+            interrupt->Halt();
         }
 #endif // USER_PROGRAM
 #ifdef FILESYS
