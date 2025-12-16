@@ -5,6 +5,7 @@
 
 static Semaphore *readAvail;
 static Semaphore *writeDone;
+static Semaphore *stringReadDone;
 
 static void ReadAvail(int arg) { readAvail->V(); }
 static void WriteDone(int arg) { writeDone->V(); }
@@ -13,6 +14,7 @@ SynchConsole::SynchConsole(char *readFile, char *writeFile)
 {
     readAvail = new Semaphore("read avail", 0);
     writeDone = new Semaphore("write done", 0);
+    stringReadDone = new Semaphore("string read done", 1);
     console = new Console(readFile, writeFile, ReadAvail, WriteDone, 0);
 }
 
@@ -42,5 +44,21 @@ void SynchConsole::SynchPutString(const char s[])
 
 void SynchConsole::SynchGetString(char *s, int n)
 {
-// ...
+    // We execute the entire string reading operation between the P/V calls of
+    // the associated semaphore.
+    // Thus, if multiple threads call SynchGetString concurrently, we know that
+    // each one will get a contiguous sequence of characters, instead of
+    // "interleaving" the console's incoming characters between multiple
+    // concurrent threads.
+    stringReadDone->P();
+    int i;
+    for (i = 0; i < n - 1; i++) {
+        s[i] = SynchGetChar();
+        if (s[i] == '\n') {
+            i++;
+            break;
+        }
+    }
+    s[i] = '\0';
+    stringReadDone->V();
 }
