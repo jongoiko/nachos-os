@@ -61,12 +61,30 @@ static void UpdatePC() {
 //      are in machine.h.
 //----------------------------------------------------------------------
 
+static void ExecuteSyscall(int syscallNumber) {
+    int register4 = machine->ReadRegister(4);
+    switch (syscallNumber) {
+        case SC_Halt: {
+            DEBUG('a', "Shutdown, initiated by user program.\n");
+            interrupt->Halt();
+            break;
+        }
+        case SC_PutChar: {
+            synchConsole->SynchPutChar((char)register4);
+            break;
+        }
+        default: {
+            printf("Unexpected user mode syscall %d\n", syscallNumber);
+            ASSERT(FALSE);
+        }
+    }
+}
+
 void ExceptionHandler(ExceptionType which) {
     int type = machine->ReadRegister(2);
 
-    if ((which == SyscallException) && (type == SC_Halt)) {
-        DEBUG('a', "Shutdown, initiated by user program.\n");
-        interrupt->Halt();
+    if (which == SyscallException) {
+        ExecuteSyscall(type);
     } else {
         printf("Unexpected user mode exception %d %d\n", which, type);
         ASSERT(FALSE);
