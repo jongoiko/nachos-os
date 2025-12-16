@@ -1,8 +1,8 @@
 #include "syscall.h"
 
 int main() {
-  for (;;) {
-    char c = GetChar();
+  int c;
+  while ((c = GetChar()) > 0) {
     PutChar(c);
   }
   Halt();
