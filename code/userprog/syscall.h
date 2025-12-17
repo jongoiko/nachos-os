@@ -13,6 +13,7 @@
 #ifndef SYSCALLS_H
 #define SYSCALLS_H
 
+#define MAX_STRING_SIZE 1024
 #include "copyright.h"
 
 /* system call codes -- used by the stubs to tell the kernel which system call
@@ -30,6 +31,9 @@
 #define SC_Fork 9
 #define SC_Yield 10
 #define SC_PutChar 11
+#define SC_GetChar 12
+#define SC_GetString 13
+#define SC_PutString 14
 
 #ifdef IN_USER_MODE
 
@@ -127,6 +131,10 @@ void Yield();
 /* Print a character to standard output.
  */
 void PutChar(char c);
+
+void GetString(char *s, int size);
+
+void PutString(char *s);
 
 #endif // IN_USER_MODE
 

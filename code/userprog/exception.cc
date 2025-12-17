@@ -81,6 +81,7 @@ void copyStringFromMachine(int from, char *to, unsigned size) {
 
 static void ExecuteSyscall(int syscallNumber) {
     int register4 = machine->ReadRegister(4);
+    int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5);
     switch (syscallNumber) {
         case SC_Halt: {
             DEBUG('a', "Shutdown, initiated by user program.\n");
@@ -88,11 +89,14 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_PutChar: {
-            synchConsole->SynchPutChar((char)register4);
+            synchConsole->SynchPutChar((char)arg1);
             break;
         }
         case SC_PutString: {
-            copyStringFromMachine
+            char buffer[MAX_STRING_SIZE];
+            synchConsole->SynchPutString(buffer, arg2);
+            copyStringFromMachine(arg1, buffer, arg2);
+            break;
         }
         default: {
             printf("Unexpected user mode syscall %d\n", syscallNumber);
