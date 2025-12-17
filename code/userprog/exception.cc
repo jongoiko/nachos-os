@@ -38,6 +38,20 @@ static void UpdatePC() {
     machine->WriteRegister(NextPCReg, pc);
 }
 
+// Utility function to copy a NULL-terminated string from the host memory to the
+// MIPS processor's memory.
+// Following fgets(), we copy at most size - 1 non-NULL characters, and always
+// write a terminating NULL byte.
+static void copyStringToMachine(char *from, int to, unsigned size) {
+    for (unsigned i = 0; i < size; i++) {
+        const char c = from[i];
+        machine->WriteMem(to + i, 1, c);
+        if (c == '\0') {
+            break;
+        }
+    }
+}
+
 //----------------------------------------------------------------------
 // ExceptionHandler
 //      Entry point into the Nachos kernel.  Called when a user program
@@ -62,7 +76,7 @@ static void UpdatePC() {
 //----------------------------------------------------------------------
 
 static void ExecuteSyscall(int syscallNumber) {
-    int register4 = machine->ReadRegister(4);
+    int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5);
     switch (syscallNumber) {
         case SC_Halt: {
             DEBUG('a', "Shutdown, initiated by user program.\n");
@@ -70,7 +84,29 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_PutChar: {
-            synchConsole->SynchPutChar((char)register4);
+            synchConsole->SynchPutChar((char)arg1);
+            break;
+        }
+        case SC_GetChar: {
+            int ch = synchConsole->SynchGetChar();
+            machine->WriteRegister(2, ch);
+            break;
+        }
+        case SC_GetString: {
+            char buffer[MAX_STRING_SIZE];
+            synchConsole->SynchGetString(buffer, arg2);
+            copyStringToMachine(buffer, arg1, arg2);
+            break;
+        }
+        case SC_CheckEOF: {
+            machine->WriteRegister(2, synchConsole->SynchCheckEOF());
+            break;
+        }
+        case SC_GetInt: {
+            int number;
+            int ret = synchConsole->SynchGetInt(&number);
+            machine->WriteRegister(2, ret);
+            machine->WriteMem(arg1, sizeof(number), number);
             break;
         }
         default: {
