@@ -84,13 +84,13 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_Exit: {
-            if (register4 >= 0) {
+            if (arg1 >= 0) {
                 DEBUG('a', "Shutdown, with a positive return value: everything's alright.\n");
             } 
             else {
                 DEBUG('a', "Shutdown, with a negative return value: error in the system.\n");
                 machine->WriteRegister(2, -1);
-                ERRNO = register4;
+                ERRNO = arg1;
             }
             interrupt->Halt();
             break;
