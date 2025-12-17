@@ -13,7 +13,6 @@
 #ifndef SYSCALLS_H
 #define SYSCALLS_H
 
-#define MAX_STRING_SIZE 1024
 #include "copyright.h"
 
 /* system call codes -- used by the stubs to tell the kernel which system call
