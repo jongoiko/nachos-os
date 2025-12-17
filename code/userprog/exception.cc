@@ -78,6 +78,7 @@ static void ExecuteSyscall(int syscallNumber) {
                 machine->WriteRegister(2, -1);
                 ERRNO = register4;
             }
+            interrupt->Halt();
             break;
         }
         case SC_PutChar: {
