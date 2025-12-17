@@ -72,7 +72,7 @@ void copyStringToMachine(char *from, int to, unsigned size) {
 
 void copyStringFromMachine(int from, char *to, unsigned size) {
     for (unsigned i = 0; i < size; i++) {
-        to[i] = machine->ReadMem(to + i, 1);
+        machine->ReadMem(from + i, 1, (int*) &to[i]);
         if (to[i] == '\0') {
             break;
         }
@@ -80,7 +80,7 @@ void copyStringFromMachine(int from, char *to, unsigned size) {
 }
 
 static void ExecuteSyscall(int syscallNumber) {
-    int register4 = machine->ReadRegister(4);
+    //int register4 = machine->ReadRegister(4);
     int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5);
     switch (syscallNumber) {
         case SC_Halt: {
@@ -94,8 +94,8 @@ static void ExecuteSyscall(int syscallNumber) {
         }
         case SC_PutString: {
             char buffer[MAX_STRING_SIZE];
-            synchConsole->SynchPutString(buffer, arg2);
             copyStringFromMachine(arg1, buffer, arg2);
+            synchConsole->SynchPutString(buffer);
             break;
         }
         default: {
