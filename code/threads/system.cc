@@ -18,6 +18,7 @@ Interrupt *interrupt;        // interrupt status
 Statistics *stats;           // performance metrics
 Timer *timer;                // the hardware timer device,
                              // for invoking context switches
+int ERRNO;
 
 #ifdef FILESYS_NEEDED
 FileSystem *fileSystem;
@@ -125,6 +126,7 @@ void Initialize(int argc, char **argv) {
     }
 
     DebugInit(debugArgs);        // initialize DEBUG messages
+    ERRNO = 0;
     stats = new Statistics();    // collect statistics
     interrupt = new Interrupt;   // start up interrupt handling
     scheduler = new Scheduler(); // initialize the ready queue

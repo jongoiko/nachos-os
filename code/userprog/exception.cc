@@ -83,6 +83,18 @@ static void ExecuteSyscall(int syscallNumber) {
             interrupt->Halt();
             break;
         }
+        case SC_Exit: {
+            if (register4 >= 0) {
+                DEBUG('a', "Shutdown, with a positive return value: everything's alright.\n");
+            } 
+            else {
+                DEBUG('a', "Shutdown, with a negative return value: error in the system.\n");
+                machine->WriteRegister(2, -1);
+                ERRNO = register4;
+            }
+            interrupt->Halt();
+            break;
+        }
         case SC_PutChar: {
             synchConsole->SynchPutChar((char)arg1);
             break;
