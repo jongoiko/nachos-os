@@ -81,7 +81,7 @@ void copyStringFromMachine(int from, char *to, unsigned size) {
 
 static void ExecuteSyscall(int syscallNumber) {
     //int register4 = machine->ReadRegister(4);
-    int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5);
+    int arg1 = machine->ReadRegister(4);
     switch (syscallNumber) {
         case SC_Halt: {
             DEBUG('a', "Shutdown, initiated by user program.\n");
@@ -94,7 +94,7 @@ static void ExecuteSyscall(int syscallNumber) {
         }
         case SC_PutString: {
             char buffer[MAX_STRING_SIZE];
-            copyStringFromMachine(arg1, buffer, arg2);
+            copyStringFromMachine(arg1, buffer, sizeof(buffer));
             synchConsole->SynchPutString(buffer);
             break;
         }
