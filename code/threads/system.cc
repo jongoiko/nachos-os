@@ -174,7 +174,9 @@ void Cleanup() {
 
 #ifdef USER_PROGRAM
     delete machine;
-    delete synchConsole;
+    if (synchConsole != NULL) {
+        delete synchConsole;
+    }
 #endif
 
 #ifdef FILESYS_NEEDED

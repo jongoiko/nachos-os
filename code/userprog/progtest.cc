@@ -68,6 +68,9 @@ static void WriteDone(int arg) { writeDone->V(); }
 void ConsoleTest(char *in, char *out) {
     char ch;
 
+    delete synchConsole;
+    synchConsole = NULL;
+
     console = new Console(in, out, ReadAvail, WriteDone, 0);
     readAvail = new Semaphore("read avail", 0);
     writeDone = new Semaphore("write done", 0);
@@ -84,6 +87,9 @@ void ConsoleTest(char *in, char *out) {
 
 void SynchConsoleTest(char *in, char *out) {
     char ch;
+    delete synchConsole;
+    synchConsole = NULL;
+
     SynchConsole *synchconsole = new SynchConsole(in, out);
     while ((ch = synchconsole->SynchGetChar()) != EOF)
         synchconsole->SynchPutChar(ch);
