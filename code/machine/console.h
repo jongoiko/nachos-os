@@ -56,6 +56,8 @@ class Console {
     void WriteDone(); // internal routines to signal I/O completion
     void CheckCharAvail();
 
+    int CheckEOF(void); // Test End-Of-File (EOF).
+
   private:
     int readFileNo;               // UNIX file emulating the keyboard
     int writeFileNo;              // UNIX file emulating the display

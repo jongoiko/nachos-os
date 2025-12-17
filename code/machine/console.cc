@@ -145,3 +145,13 @@ void Console::PutChar(char ch) {
     interrupt->Schedule(ConsoleWriteDone, (int)this, ConsoleTime,
                         ConsoleWriteInt);
 }
+
+//----------------------------------------------------------------------
+// Console::CheckEOF
+//      Check for End-Of-File on the console input stream. Equivalent to
+//      feof(3S).
+//----------------------------------------------------------------------
+
+int Console::CheckEOF(void) {
+    return incoming == EOF;
+}

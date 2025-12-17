@@ -98,6 +98,10 @@ static void ExecuteSyscall(int syscallNumber) {
             copyStringToMachine(buffer, arg1, arg2);
             break;
         }
+        case SC_CheckEOF: {
+            machine->WriteRegister(2, synchConsole->SynchCheckEOF());
+            break;
+        }
         default: {
             printf("Unexpected user mode syscall %d\n", syscallNumber);
             ASSERT(FALSE);

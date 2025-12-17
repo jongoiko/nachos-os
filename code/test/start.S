@@ -153,6 +153,14 @@ GetString:
 	j	$31
 	.end GetString
 
+	.globl CheckEOF
+	.ent	CheckEOF
+CheckEOF:
+	addiu $2,$0,SC_CheckEOF
+	syscall
+	j	$31
+	.end CheckEOF
+
 /* dummy function to keep gcc happy */
         .globl  __main
         .ent    __main

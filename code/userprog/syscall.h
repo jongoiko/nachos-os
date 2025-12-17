@@ -32,6 +32,7 @@
 #define SC_PutChar 11
 #define SC_GetChar 12
 #define SC_GetString 13
+#define SC_CheckEOF 14
 
 #ifdef IN_USER_MODE
 
@@ -140,6 +141,10 @@ int GetChar(void);
  * is stored after the last character in the buffer.
  */
 void GetString(char *s, int size);
+
+/* Check if EOF was reached from the console input (Unix feof).
+ */
+int CheckEOF(void);
 
 #endif // IN_USER_MODE
 

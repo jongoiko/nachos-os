@@ -66,3 +66,15 @@ void SynchConsole::SynchGetString(char *s, int n)
     s[i] = '\0';
     stringReadDone->V();
 }
+
+int SynchConsole::SynchCheckEOF(void) {
+    readAvail->P(); // wait for character to arrive
+    int eof = console->CheckEOF();
+    // If we have not yet reached EOF, then there is a character to be read, so
+    // we should post to the semaphore so that it can be consumed by
+    // SynchGetChar later.
+    if (!eof) {
+        readAvail->V();
+    }
+    return eof;
+}
