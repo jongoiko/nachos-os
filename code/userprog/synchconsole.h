@@ -15,6 +15,7 @@ class SynchConsole {
     void SynchGetString(char *s, int n); // Unix fgets(3S)
     int SynchCheckEOF(void); // Unix feof(3S): test End-Of-File (EOF).
     int SynchGetInt(int *n);
+    void SynchPutInt(int n);
   private:
     Console *console;
 };

@@ -36,6 +36,7 @@
 #define SC_CheckEOF 14
 #define SC_GetInt 15
 #define SC_PutString 16
+#define SC_PutInt 17
 
 #ifdef IN_USER_MODE
 
@@ -158,6 +159,10 @@ int CheckEOF(void);
 int GetInt(int *n);
 
 void PutString(char *s);
+
+/* Print a signed integer to the console.
+ */
+void PutInt(int n);
 
 #endif // IN_USER_MODE
 
