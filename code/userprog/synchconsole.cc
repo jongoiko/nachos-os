@@ -92,3 +92,9 @@ int SynchConsole::SynchGetInt(int *n) {
     SynchGetString(buffer, MAX_STRING_SIZE);
     return sscanf(buffer, "%d", n);
 }
+
+void SynchConsole::SynchPutInt(int n) {
+    char buffer[MAX_STRING_SIZE];
+    snprintf(buffer, MAX_STRING_SIZE, "%d", n);
+    SynchPutString(buffer);
+}

@@ -177,6 +177,14 @@ PutString:
 	j	$31
 	.end PutString
 
+	.globl PutInt
+	.ent	PutInt
+PutInt:
+	addiu $2,$0,SC_PutInt
+	syscall
+	j	$31
+	.end PutInt
+
 /* dummy function to keep gcc happy */
         .globl  __main
         .ent    __main
