@@ -1,6 +1,6 @@
 #include "syscall.h"
 
 int main() {
-  PutString("abcd\n");
+  PutString("abcdefg\n");
   Halt();
 }
