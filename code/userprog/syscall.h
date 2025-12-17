@@ -13,6 +13,7 @@
 #ifndef SYSCALLS_H
 #define SYSCALLS_H
 
+#define MAX_STRING_SIZE 1024
 #include "copyright.h"
 
 /* system call codes -- used by the stubs to tell the kernel which system call
@@ -34,6 +35,7 @@
 #define SC_GetString 13
 #define SC_CheckEOF 14
 #define SC_GetInt 15
+#define SC_PutString 16
 
 #ifdef IN_USER_MODE
 
@@ -154,6 +156,8 @@ int CheckEOF(void);
  * or EOF and then attempt to parse a signed integer.
  */
 int GetInt(int *n);
+
+void PutString(char *s);
 
 #endif // IN_USER_MODE
 

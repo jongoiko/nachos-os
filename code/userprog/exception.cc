@@ -75,6 +75,15 @@ static void copyStringToMachine(char *from, int to, unsigned size) {
 //      are in machine.h.
 //----------------------------------------------------------------------
 
+void copyStringFromMachine(int from, char *to, unsigned size) {
+    for (unsigned i = 0; i < size; i++) {
+        machine->ReadMem(from + i, 1, (int*) &to[i]);
+        if (to[i] == '\0') {
+            break;
+        }
+    }
+}
+
 static void ExecuteSyscall(int syscallNumber) {
     int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5);
     switch (syscallNumber) {
@@ -119,6 +128,11 @@ static void ExecuteSyscall(int syscallNumber) {
             int ret = synchConsole->SynchGetInt(&number);
             machine->WriteRegister(2, ret);
             machine->WriteMem(arg1, sizeof(number), number);
+        }
+        case SC_PutString: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer));
+            synchConsole->SynchPutString(buffer);
             break;
         }
         default: {

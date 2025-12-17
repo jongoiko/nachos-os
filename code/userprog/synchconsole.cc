@@ -7,6 +7,7 @@
 static Semaphore *readAvail;
 static Semaphore *writeDone;
 static Semaphore *stringReadDone;
+static Semaphore *stringWriteDone;
 
 static void ReadAvail(int arg) { readAvail->V(); }
 static void WriteDone(int arg) { writeDone->V(); }
@@ -16,6 +17,7 @@ SynchConsole::SynchConsole(char *readFile, char *writeFile)
     readAvail = new Semaphore("read avail", 0);
     writeDone = new Semaphore("write done", 0);
     stringReadDone = new Semaphore("string read done", 1);
+    stringWriteDone = new Semaphore("string write done", 1);
     console = new Console(readFile, writeFile, ReadAvail, WriteDone, 0);
 }
 
@@ -38,9 +40,14 @@ int SynchConsole::SynchGetChar()
     return console->GetChar();
 }
 
-void SynchConsole::SynchPutString(const char s[])
+void SynchConsole::SynchPutString(const char *s)
 {
-// ...
+    stringWriteDone->P();
+    int i;
+    for (i = 0; s[i] != '\0'; i++) {
+        SynchPutChar(s[i]);
+    }
+    stringWriteDone->V();
 }
 
 void SynchConsole::SynchGetString(char *s, int n)

@@ -168,6 +168,14 @@ GetInt:
 	syscall
 	j	$31
 	.end GetInt
+		
+	.globl PutString
+	.ent	PutString
+PutString:
+	addiu $2,$0,SC_PutString
+	syscall
+	j	$31
+	.end PutString
 
 /* dummy function to keep gcc happy */
         .globl  __main
