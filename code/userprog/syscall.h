@@ -33,6 +33,7 @@
 #define SC_GetChar 12
 #define SC_GetString 13
 #define SC_CheckEOF 14
+#define SC_GetInt 15
 
 #ifdef IN_USER_MODE
 
@@ -145,6 +146,14 @@ void GetString(char *s, int size);
 /* Check if EOF was reached from the console input (Unix feof).
  */
 int CheckEOF(void);
+
+/* Read a signed integer from the console (internally calling the sscanf
+ * function). Returns 1 if a decimal number was read successfully and 0
+ * otherwise, or -1 if EOF was reached.
+ * Internally calls GetString, meaning that we read characters until a newline
+ * or EOF and then attempt to parse a signed integer.
+ */
+int GetInt(int *n);
 
 #endif // IN_USER_MODE
 

@@ -161,6 +161,14 @@ CheckEOF:
 	j	$31
 	.end CheckEOF
 
+	.globl GetInt
+	.ent	GetInt
+GetInt:
+	addiu $2,$0,SC_GetInt
+	syscall
+	j	$31
+	.end GetInt
+
 /* dummy function to keep gcc happy */
         .globl  __main
         .ent    __main

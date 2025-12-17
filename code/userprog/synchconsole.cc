@@ -2,6 +2,7 @@
 #include "system.h"
 #include "synchconsole.h"
 #include "synch.h"
+#include <cstdio>
 
 static Semaphore *readAvail;
 static Semaphore *writeDone;
@@ -77,4 +78,10 @@ int SynchConsole::SynchCheckEOF(void) {
         readAvail->V();
     }
     return eof;
+}
+
+int SynchConsole::SynchGetInt(int *n) {
+    char buffer[MAX_STRING_SIZE];
+    SynchGetString(buffer, MAX_STRING_SIZE);
+    return sscanf(buffer, "%d", n);
 }
