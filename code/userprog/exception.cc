@@ -128,6 +128,7 @@ static void ExecuteSyscall(int syscallNumber) {
             int ret = synchConsole->SynchGetInt(&number);
             machine->WriteRegister(2, ret);
             machine->WriteMem(arg1, sizeof(number), number);
+            break;
         }
         case SC_PutString: {
             char buffer[MAX_STRING_SIZE];
