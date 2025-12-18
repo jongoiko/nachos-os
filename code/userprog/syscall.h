@@ -36,6 +36,8 @@
 #define SC_GetInt 15
 #define SC_PutString 16
 #define SC_PutInt 17
+#define SC_UserThreadCreate 18
+#define SC_UserThreadExit 19
 
 #ifdef IN_USER_MODE
 
@@ -162,6 +164,16 @@ void PutString(char *s);
 /* Print a signed integer to the console.
  */
 void PutInt(int n);
+
+/**
+ * Returns -1 if : can't allocate the space structure, no space for the stack.
+ */
+int UserThreadCreate(void f(void *arg), void *arg);
+
+/**
+ * 
+ */
+void UserThreadExit();
 
 #endif // IN_USER_MODE
 

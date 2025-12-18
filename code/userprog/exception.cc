@@ -24,6 +24,7 @@
 #include "copyright.h"
 #include "syscall.h"
 #include "system.h"
+#include "userthread.h"
 
 //----------------------------------------------------------------------
 // UpdatePC : Increments the Program Counter register in order to resume
@@ -139,6 +140,14 @@ static void ExecuteSyscall(int syscallNumber) {
         }
         case SC_PutInt: {
             synchConsole->SynchPutInt(arg1);
+            break;
+        }
+        case SC_UserThreadCreate: {
+            do_UserThreadCreate(arg1, arg2);
+            break;
+        }
+        case SC_UserThreadExit: {
+            DEBUG('a', "UserThreadExit\n");
             break;
         }
         default: {
