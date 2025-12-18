@@ -132,7 +132,8 @@ static void ExecuteSyscall(int syscallNumber) {
         }
         case SC_PutString: {
             char buffer[MAX_STRING_SIZE];
-            copyStringFromMachine(arg1, buffer, sizeof(buffer));
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            buffer[MAX_STRING_SIZE - 1] = '\0';
             synchConsole->SynchPutString(buffer);
             break;
         }
