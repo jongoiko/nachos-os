@@ -166,12 +166,14 @@ void PutString(char *s);
 void PutInt(int n);
 
 /**
+ * Launch a new user thread to run the provided function with the provided
+ * argument pointer.
  * Returns -1 if : can't allocate the space structure, no space for the stack.
  */
 int UserThreadCreate(void f(void *arg), void *arg);
 
 /**
- * 
+ * Terminate the currently running user thread
  */
 void UserThreadExit();
 
