@@ -38,6 +38,20 @@ static void UpdatePC() {
     machine->WriteRegister(NextPCReg, pc);
 }
 
+// Utility function to copy a NULL-terminated string from the host memory to the
+// MIPS processor's memory.
+// Following fgets(), we copy at most size - 1 non-NULL characters, and always
+// write a terminating NULL byte.
+static void copyStringToMachine(char *from, int to, unsigned size) {
+    for (unsigned i = 0; i < size; i++) {
+        const char c = from[i];
+        machine->WriteMem(to + i, 1, c);
+        if (c == '\0') {
+            break;
+        }
+    }
+}
+
 //----------------------------------------------------------------------
 // ExceptionHandler
 //      Entry point into the Nachos kernel.  Called when a user program
@@ -61,12 +75,84 @@ static void UpdatePC() {
 //      are in machine.h.
 //----------------------------------------------------------------------
 
+void copyStringFromMachine(int from, char *to, unsigned size) {
+    for (unsigned i = 0; i < size; i++) {
+        machine->ReadMem(from + i, 1, (int*) &to[i]);
+        if (to[i] == '\0') {
+            break;
+        }
+    }
+}
+
+static void ExecuteSyscall(int syscallNumber) {
+    int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5);
+    switch (syscallNumber) {
+        case SC_Halt: {
+            DEBUG('a', "Shutdown, initiated by user program.\n");
+            interrupt->Halt();
+            break;
+        }
+        case SC_Exit: {
+            if (arg1 >= 0) {
+                DEBUG('a', "Shutdown, with a positive return value: everything's alright.\n");
+            } 
+            else {
+                DEBUG('a', "Shutdown, with a negative return value: error in the system.\n");
+                machine->WriteRegister(2, -1);
+                ERRNO = arg1;
+            }
+            interrupt->Halt();
+            break;
+        }
+        case SC_PutChar: {
+            synchConsole->SynchPutChar((char)arg1);
+            break;
+        }
+        case SC_GetChar: {
+            int ch = synchConsole->SynchGetChar();
+            machine->WriteRegister(2, ch);
+            break;
+        }
+        case SC_GetString: {
+            char buffer[MAX_STRING_SIZE];
+            synchConsole->SynchGetString(buffer, arg2);
+            copyStringToMachine(buffer, arg1, arg2);
+            break;
+        }
+        case SC_CheckEOF: {
+            machine->WriteRegister(2, synchConsole->SynchCheckEOF());
+            break;
+        }
+        case SC_GetInt: {
+            int number;
+            int ret = synchConsole->SynchGetInt(&number);
+            machine->WriteRegister(2, ret);
+            machine->WriteMem(arg1, sizeof(number), number);
+            break;
+        }
+        case SC_PutString: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            buffer[MAX_STRING_SIZE - 1] = '\0';
+            synchConsole->SynchPutString(buffer);
+            break;
+        }
+        case SC_PutInt: {
+            synchConsole->SynchPutInt(arg1);
+            break;
+        }
+        default: {
+            printf("Unexpected user mode syscall %d\n", syscallNumber);
+            ASSERT(FALSE);
+        }
+    }
+}
+
 void ExceptionHandler(ExceptionType which) {
     int type = machine->ReadRegister(2);
 
-    if ((which == SyscallException) && (type == SC_Halt)) {
-        DEBUG('a', "Shutdown, initiated by user program.\n");
-        interrupt->Halt();
+    if (which == SyscallException) {
+        ExecuteSyscall(type);
     } else {
         printf("Unexpected user mode exception %d %d\n", which, type);
         ASSERT(FALSE);

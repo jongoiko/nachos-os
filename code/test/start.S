@@ -24,8 +24,8 @@
 	.ent	__start
 __start:
 	jal	main
-	move	$4,$0		
-	jal	Exit	 /* if we return from main, exit(0) */
+	move $4,$2 /* Reg2: contains the return value of the main function */
+	jal	Exit
 	.end __start
 
 /* -------------------------------------------------------------
@@ -128,6 +128,62 @@ Yield:
 	syscall
 	j	$31
 	.end Yield
+
+	.globl PutChar
+	.ent	PutChar
+PutChar:
+	addiu $2,$0,SC_PutChar
+	syscall
+	j	$31
+	.end PutChar
+
+	.globl GetChar
+	.ent	GetChar
+GetChar:
+	addiu $2,$0,SC_GetChar
+	syscall
+	j	$31
+	.end GetChar
+
+	.globl GetString
+	.ent	GetString
+GetString:
+	addiu $2,$0,SC_GetString
+	syscall
+	j	$31
+	.end GetString
+
+	.globl CheckEOF
+	.ent	CheckEOF
+CheckEOF:
+	addiu $2,$0,SC_CheckEOF
+	syscall
+	j	$31
+	.end CheckEOF
+
+	.globl GetInt
+	.ent	GetInt
+GetInt:
+	addiu $2,$0,SC_GetInt
+	syscall
+	j	$31
+	.end GetInt
+		
+	.globl PutString
+	.ent	PutString
+PutString:
+	addiu $2,$0,SC_PutString
+	syscall
+	j	$31
+	.end PutString
+
+	.globl PutInt
+	.ent	PutInt
+PutInt:
+	addiu $2,$0,SC_PutInt
+	syscall
+	j	$31
+	.end PutInt
 
 /* dummy function to keep gcc happy */
         .globl  __main

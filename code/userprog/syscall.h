@@ -29,6 +29,13 @@
 #define SC_Close 8
 #define SC_Fork 9
 #define SC_Yield 10
+#define SC_PutChar 11
+#define SC_GetChar 12
+#define SC_GetString 13
+#define SC_CheckEOF 14
+#define SC_GetInt 15
+#define SC_PutString 16
+#define SC_PutInt 17
 
 #ifdef IN_USER_MODE
 
@@ -122,6 +129,39 @@ void Fork(void (*func)());
  * or not.
  */
 void Yield();
+
+/* Print a character to standard output.
+ */
+void PutChar(char c);
+
+/* Read a character from standard input.
+ */
+int GetChar(void);
+
+/* Read at most one less than size characters from standard input and store them
+ * into the buffer pointed to by s. Reading stops after an EOF or a newline. If a
+ * newline is read, it is stored into the buffer. A terminating null byte ('\0')
+ * is stored after the last character in the buffer.
+ */
+void GetString(char *s, int size);
+
+/* Check if EOF was reached from the console input (Unix feof).
+ */
+int CheckEOF(void);
+
+/* Read a signed integer from the console (internally calling the sscanf
+ * function). Returns 1 if a decimal number was read successfully and 0
+ * otherwise, or -1 if EOF was reached.
+ * Internally calls GetString, meaning that we read characters until a newline
+ * or EOF and then attempt to parse a signed integer.
+ */
+int GetInt(int *n);
+
+void PutString(char *s);
+
+/* Print a signed integer to the console.
+ */
+void PutInt(int n);
 
 #endif // IN_USER_MODE
 

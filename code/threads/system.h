@@ -16,6 +16,8 @@
 #include "timer.h"
 #include "utility.h"
 
+#define MAX_STRING_SIZE 1024
+
 // Initialization and cleanup routines
 extern void Initialize(int argc, char **argv); // Initialization,
                                                // called before anything else
@@ -28,10 +30,13 @@ extern Scheduler *scheduler;        // the ready list
 extern Interrupt *interrupt;        // interrupt status
 extern Statistics *stats;           // performance metrics
 extern Timer *timer;                // the hardware alarm clock
+extern int ERRNO;                   // error number to check if a process finish badly
 
 #ifdef USER_PROGRAM
 #include "machine.h"
+#include "synchconsole.h"
 extern Machine *machine; // user program memory and registers
+extern SynchConsole *synchConsole;
 #endif
 
 #ifdef FILESYS_NEEDED // FILESYS or FILESYS_STUB

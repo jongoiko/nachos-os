@@ -125,8 +125,8 @@ void Console::WriteDone() {
 //      Either return the character, or EOF if none buffered.
 //----------------------------------------------------------------------
 
-char Console::GetChar() {
-    char ch = incoming;
+int Console::GetChar() {
+    int ch = incoming;
 
     incoming = EOF;
     return ch;
@@ -144,4 +144,14 @@ void Console::PutChar(char ch) {
     putBusy = TRUE;
     interrupt->Schedule(ConsoleWriteDone, (int)this, ConsoleTime,
                         ConsoleWriteInt);
+}
+
+//----------------------------------------------------------------------
+// Console::CheckEOF
+//      Check for End-Of-File on the console input stream. Equivalent to
+//      feof(3S).
+//----------------------------------------------------------------------
+
+int Console::CheckEOF(void) {
+    return incoming == EOF;
 }

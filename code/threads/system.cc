@@ -18,6 +18,7 @@ Interrupt *interrupt;        // interrupt status
 Statistics *stats;           // performance metrics
 Timer *timer;                // the hardware timer device,
                              // for invoking context switches
+int ERRNO;
 
 #ifdef FILESYS_NEEDED
 FileSystem *fileSystem;
@@ -29,6 +30,7 @@ SynchDisk *synchDisk;
 
 #ifdef USER_PROGRAM // requires either FILESYS or FILESYS_STUB
 Machine *machine;   // user program memory and registers
+SynchConsole *synchConsole;
 #endif
 
 #ifdef NETWORK
@@ -124,6 +126,7 @@ void Initialize(int argc, char **argv) {
     }
 
     DebugInit(debugArgs);        // initialize DEBUG messages
+    ERRNO = 0;
     stats = new Statistics();    // collect statistics
     interrupt = new Interrupt;   // start up interrupt handling
     scheduler = new Scheduler(); // initialize the ready queue
@@ -143,6 +146,7 @@ void Initialize(int argc, char **argv) {
 
 #ifdef USER_PROGRAM
     machine = new Machine(debugUserProg); // this must come first
+    synchConsole = new SynchConsole(NULL, NULL);
 #endif
 
 #ifdef FILESYS
@@ -170,6 +174,9 @@ void Cleanup() {
 
 #ifdef USER_PROGRAM
     delete machine;
+    if (synchConsole != NULL) {
+        delete synchConsole;
+    }
 #endif
 
 #ifdef FILESYS_NEEDED
