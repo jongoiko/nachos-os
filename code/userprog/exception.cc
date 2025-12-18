@@ -147,7 +147,7 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_UserThreadExit: {
-            DEBUG('a', "UserThreadExit\n");
+            do_UserThreadExit();
             break;
         }
         default: {
