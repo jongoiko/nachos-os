@@ -58,6 +58,7 @@ Console::Console(char *readFile, char *writeFile, VoidFunctionPtr readAvail,
     handlerArg = callArg;
     putBusy = FALSE;
     incoming = EOF;
+    eofReached = FALSE;
 
     // start polling for incoming packets
     interrupt->Schedule(ConsoleReadPoll, (int)this, ConsoleTime,
@@ -102,6 +103,7 @@ void Console::CheckCharAvail() {
     // otherwise, read character and tell user about it
     n = ReadPartial(readFileNo, &c, sizeof(char));
     incoming = (n == 1 ? c : EOF);
+    eofReached = incoming == EOF;
     stats->numConsoleCharsRead++;
     (*readHandler)(handlerArg);
 }
@@ -150,8 +152,12 @@ void Console::PutChar(char ch) {
 // Console::CheckEOF
 //      Check for End-Of-File on the console input stream. Equivalent to
 //      feof(3S).
+//      Importantly, this function returning False does NOT mean that there are
+//      characters to be read; it simply means that the EOF flag has been set.
+//      Thus, even if CheckEOF returns false, the next call to GetChar might
+//      return EOF.
 //----------------------------------------------------------------------
 
 int Console::CheckEOF(void) {
-    return incoming == EOF;
+    return eofReached;
 }
