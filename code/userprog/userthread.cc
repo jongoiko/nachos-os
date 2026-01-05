@@ -4,12 +4,13 @@
 
 static void StartUserThread(int args) {
     const int *params = (int*)args;
-    int f = params[0], arg = params[1];
+    int f = params[0], arg = params[1], executeThreadStub = params[2];
     currentThread->space->InitRegisters();
     currentThread->space->RestoreState();
     // We need to set the program counter to the address of the function to run.
-    machine->WriteRegister(PCReg, f);
-    machine->WriteRegister(NextPCReg, f + 4);
+    machine->WriteRegister(PCReg, executeThreadStub);
+    machine->WriteRegister(NextPCReg, executeThreadStub + 4);
+    machine->WriteRegister(2, f);
     machine->WriteRegister(StackReg,
         currentThread->space->GetThreadIDStackTop(currentThread->threadID));
     // Pass the thread function's argument through the stack.
@@ -24,14 +25,14 @@ static void StartUserThread(int args) {
     ASSERT(FALSE);
 }
 
-int do_UserThreadCreate(int f, int arg) {
+int do_UserThreadCreate(int f, int arg, int executeThreadStub) {
     Thread *newThread = new Thread("user thread"); // TODO: Unique thread name
     newThread->space = currentThread->space;
     newThread->threadID = newThread->space->GetNewThreadID();
     if (newThread->threadID < 0) {
         return -1;
     }
-    newThread->Fork(StartUserThread, (int) new int[2]{ f, arg });
+    newThread->Fork(StartUserThread, (int) new int[3]{ f, arg, executeThreadStub });
     return newThread->threadID;
 }
 
