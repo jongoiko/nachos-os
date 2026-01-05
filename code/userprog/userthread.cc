@@ -32,7 +32,7 @@ int do_UserThreadCreate(int f, int arg) {
         return -1;
     }
     newThread->Fork(StartUserThread, (int) new int[2]{ f, arg });
-    return 0;
+    return newThread->threadID;
 }
 
 void do_UserThreadExit(void) {

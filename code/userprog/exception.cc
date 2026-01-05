@@ -143,7 +143,8 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_UserThreadCreate: {
-            do_UserThreadCreate(arg1, arg2);
+            int ret = do_UserThreadCreate(arg1, arg2);
+            machine->WriteRegister(2, ret);
             break;
         }
         case SC_UserThreadExit: {
