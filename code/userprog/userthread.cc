@@ -25,7 +25,7 @@ static void StartUserThread(int args) {
 
 int do_UserThreadCreate(int f, int arg) {
     Thread *newThread = new Thread("user thread"); // TODO: Unique thread name
-    newThread->space = currentThread->space;
+    newThread->space = currentThread->space; // new thread will share the same space as the main thread's space.
     newThread->Fork(StartUserThread, (int) new int[2]{ f, arg });
     return 0;
 }

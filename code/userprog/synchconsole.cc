@@ -8,6 +8,8 @@ static Semaphore *readAvail;
 static Semaphore *writeDone;
 static Semaphore *stringReadDone;
 static Semaphore *stringWriteDone;
+static Semaphore *charReadDone;
+static Semaphore *charWriteDone;
 
 static void ReadAvail(int arg) { readAvail->V(); }
 static void WriteDone(int arg) { writeDone->V(); }
@@ -18,6 +20,8 @@ SynchConsole::SynchConsole(char *readFile, char *writeFile)
     writeDone = new Semaphore("write done", 0);
     stringReadDone = new Semaphore("string read done", 1);
     stringWriteDone = new Semaphore("string write done", 1);
+    charReadDone = new Semaphore("character read done", 1); // Semaphore for putchar 
+    charWriteDone = new Semaphore("character write done", 1); // Semaphore for getchar
     console = new Console(readFile, writeFile, ReadAvail, WriteDone, 0);
 }
 
@@ -30,15 +34,21 @@ SynchConsole::~SynchConsole()
 
 void SynchConsole::SynchPutChar(const char ch)
 {
+    charWriteDone->P(); // Projected character write IO
     console->PutChar(ch);
     writeDone->P();
+    charWriteDone->V(); // Projected character write IO
 }
 
 int SynchConsole::SynchGetChar()
 {
+    charReadDone->P(); // Projected character read IO
     readAvail->P(); // wait for character to arrive
+    charReadDone->V(); // Projected character read IO
     return console->GetChar();
 }
+
+////
 
 void SynchConsole::SynchPutString(const char *s)
 {
