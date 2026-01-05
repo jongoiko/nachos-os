@@ -6,10 +6,8 @@
 
 static Semaphore *readAvail;
 static Semaphore *writeDone;
-static Semaphore *stringReadDone;
-static Semaphore *stringWriteDone;
-// static Semaphore *charReadDone;
-// static Semaphore *charWriteDone;
+static Semaphore *IOReadDone;
+static Semaphore *IOWriteDone;
 
 static void ReadAvail(int arg) { readAvail->V(); }
 static void WriteDone(int arg) { writeDone->V(); }
@@ -18,10 +16,8 @@ SynchConsole::SynchConsole(char *readFile, char *writeFile)
 {
     readAvail = new Semaphore("read avail", 0);
     writeDone = new Semaphore("write done", 0);
-    stringReadDone = new Semaphore("string read done", 1);
-    stringWriteDone = new Semaphore("string write done", 1);
-    // charReadDone = new Semaphore("character read done", 1); // Semaphore for putchar 
-    // charWriteDone = new Semaphore("character write done", 1); // Semaphore for getchar
+    IOReadDone = new Semaphore("IO read done", 1); // Semaphore for IO Read requests (character & string)
+    IOWriteDone = new Semaphore("IO write done", 1); // Semaphore for IO Write requests (character & string)
     console = new Console(readFile, writeFile, ReadAvail, WriteDone, 0);
 }
 
@@ -34,22 +30,17 @@ SynchConsole::~SynchConsole()
 
 void SynchConsole::SynchPutChar(const char ch)
 {
-    stringWriteDone->P();
-    // charWriteDone->P(); // Projected character write IO
+    IOWriteDone->P();
     console->PutChar(ch);
     writeDone->P();
-    // charWriteDone->V(); // Projected character write IO
-    stringWriteDone->V();
+    IOWriteDone->V();
 }
 
 int SynchConsole::SynchGetChar()
 {
-    stringReadDone->P();
-    // charReadDone->P(); // Projected character read IO
-    // readAvail->P(); // wait for character to arrive
-    // charReadDone->V(); // Projected character read IO
+    IOReadDone->P();
     char tmp = console->GetChar();
-    stringReadDone->V();
+    IOReadDone->V();
     return tmp;
 }
 
@@ -57,14 +48,14 @@ int SynchConsole::SynchGetChar()
 
 void SynchConsole::SynchPutString(const char *s)
 {
-    stringWriteDone->P();
+    IOWriteDone->P();
     int i;
     for (i = 0; s[i] != '\0'; i++) {
         // SynchPutChar(s[i]);
         console->PutChar(s[i]);
         writeDone->P();
     }
-    stringWriteDone->V();
+    IOWriteDone->V();
 }
 
 void SynchConsole::SynchGetString(char *s, int n)
@@ -75,7 +66,7 @@ void SynchConsole::SynchGetString(char *s, int n)
     // each one will get a contiguous sequence of characters, instead of
     // "interleaving" the console's incoming characters between multiple
     // concurrent threads.
-    stringReadDone->P();
+    IOReadDone->P();
     int i;
     for (i = 0; i < n - 1; i++) {
         // int ch = SynchGetChar();
@@ -90,7 +81,7 @@ void SynchConsole::SynchGetString(char *s, int n)
         }
     }
     s[i] = '\0';
-    stringReadDone->V();
+    IOReadDone->V();
 }
 
 int SynchConsole::SynchCheckEOF(void) {
