@@ -17,6 +17,7 @@
 #include "copyright.h"
 #include "filesys.h"
 #include "translate.h"
+#include "synch.h"
 
 #define UserStackSize 1024 // increase this as necessary!
 
@@ -45,6 +46,7 @@ class AddrSpace {
     unsigned int maxUserThreads; // Maximum number of user threads
     BitMap *userStacksBitmap; // Bitmap to keep track of which user threads are
     // currently under use
+    Semaphore *userStacksBitmapLock;
 };
 
 #endif // ADDRSPACE_H

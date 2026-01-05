@@ -86,6 +86,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     numPages = divRoundUp(size, PageSize);
     maxUserThreads = numStacks + 1;
     userStacksBitmap = new BitMap(maxUserThreads);
+    userStacksBitmapLock = new Semaphore("user stack bitmap lock", 1);
     ASSERT(numPages <= NumPhysPages);
 
     DEBUG('a', "Initializing address space, num pages %d, size %d, %d user "
@@ -188,7 +189,9 @@ void AddrSpace::RestoreState() {
 }
 
 int AddrSpace::GetNewThreadID() {
+    userStacksBitmapLock->P();
     const int id = userStacksBitmap->Find();
+    userStacksBitmapLock->V();
     DEBUG('a', "Allocating new user thread with ID %d\n", id);
     return id;
 }
@@ -202,5 +205,7 @@ int AddrSpace::GetThreadIDStackTop(int threadID) {
 void AddrSpace::FinishThread(int threadID) {
     ASSERT(threadID >= 0 && threadID < (int)maxUserThreads);
     DEBUG('a', "Deallocating user thread with ID %d\n", threadID);
+    userStacksBitmapLock->P();
     userStacksBitmap->Clear(threadID);
+    userStacksBitmapLock->V();
 }
