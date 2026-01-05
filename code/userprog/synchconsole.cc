@@ -8,8 +8,8 @@ static Semaphore *readAvail;
 static Semaphore *writeDone;
 static Semaphore *stringReadDone;
 static Semaphore *stringWriteDone;
-static Semaphore *charReadDone;
-static Semaphore *charWriteDone;
+// static Semaphore *charReadDone;
+// static Semaphore *charWriteDone;
 
 static void ReadAvail(int arg) { readAvail->V(); }
 static void WriteDone(int arg) { writeDone->V(); }
@@ -20,8 +20,8 @@ SynchConsole::SynchConsole(char *readFile, char *writeFile)
     writeDone = new Semaphore("write done", 0);
     stringReadDone = new Semaphore("string read done", 1);
     stringWriteDone = new Semaphore("string write done", 1);
-    charReadDone = new Semaphore("character read done", 1); // Semaphore for putchar 
-    charWriteDone = new Semaphore("character write done", 1); // Semaphore for getchar
+    // charReadDone = new Semaphore("character read done", 1); // Semaphore for putchar 
+    // charWriteDone = new Semaphore("character write done", 1); // Semaphore for getchar
     console = new Console(readFile, writeFile, ReadAvail, WriteDone, 0);
 }
 
@@ -34,18 +34,23 @@ SynchConsole::~SynchConsole()
 
 void SynchConsole::SynchPutChar(const char ch)
 {
-    charWriteDone->P(); // Projected character write IO
+    stringWriteDone->P();
+    // charWriteDone->P(); // Projected character write IO
     console->PutChar(ch);
     writeDone->P();
-    charWriteDone->V(); // Projected character write IO
+    // charWriteDone->V(); // Projected character write IO
+    stringWriteDone->V();
 }
 
 int SynchConsole::SynchGetChar()
 {
-    charReadDone->P(); // Projected character read IO
-    readAvail->P(); // wait for character to arrive
-    charReadDone->V(); // Projected character read IO
-    return console->GetChar();
+    stringReadDone->P();
+    // charReadDone->P(); // Projected character read IO
+    // readAvail->P(); // wait for character to arrive
+    // charReadDone->V(); // Projected character read IO
+    char tmp = console->GetChar();
+    stringReadDone->V();
+    return tmp;
 }
 
 ////
@@ -55,7 +60,9 @@ void SynchConsole::SynchPutString(const char *s)
     stringWriteDone->P();
     int i;
     for (i = 0; s[i] != '\0'; i++) {
-        SynchPutChar(s[i]);
+        // SynchPutChar(s[i]);
+        console->PutChar(s[i]);
+        writeDone->P();
     }
     stringWriteDone->V();
 }
@@ -71,6 +78,7 @@ void SynchConsole::SynchGetString(char *s, int n)
     stringReadDone->P();
     int i;
     for (i = 0; i < n - 1; i++) {
+        // int ch = SynchGetChar();
         int ch = SynchGetChar();
         if (ch == EOF) {
             break;
