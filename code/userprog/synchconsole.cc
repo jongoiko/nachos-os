@@ -44,14 +44,11 @@ int SynchConsole::SynchGetChar()
     return tmp;
 }
 
-////
-
 void SynchConsole::SynchPutString(const char *s)
 {
     IOWriteDone->P();
     int i;
     for (i = 0; s[i] != '\0'; i++) {
-        // SynchPutChar(s[i]);
         console->PutChar(s[i]);
         writeDone->P();
     }
