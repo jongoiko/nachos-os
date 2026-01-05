@@ -13,6 +13,7 @@
 #ifndef ADDRSPACE_H
 #define ADDRSPACE_H
 
+#include "bitmap.h"
 #include "copyright.h"
 #include "filesys.h"
 #include "translate.h"
@@ -32,11 +33,18 @@ class AddrSpace {
     void SaveState();    // Save/restore address space-specific
     void RestoreState(); // info on a context switch
 
+    int GetNewThreadID();
+    int GetThreadIDStackTop(int threadID);
+    void FinishThread(int threadID);
+
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
     // for now!
     unsigned int numPages; // Number of pages in the virtual
     // address space
+    unsigned int maxUserThreads; // Maximum number of user threads
+    BitMap *userStacksBitmap; // Bitmap to keep track of which user threads are
+    // currently under use
 };
 
 #endif // ADDRSPACE_H
