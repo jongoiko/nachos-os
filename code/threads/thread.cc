@@ -88,12 +88,13 @@ Thread::~Thread() {
 //      "arg" is a single argument to be passed to the procedure.
 //----------------------------------------------------------------------
 
-void Thread::Fork(VoidFunctionPtr func, int arg) {
+int Thread::Fork(VoidFunctionPtr func, int arg) {
     DEBUG('t', "Forking thread \"%s\" with func = 0x%x, arg = %d\n", name,
           (int)func, arg);
 
     StackAllocate(func, arg);
-
+    int thID = 0;
+    
 #ifdef USER_PROGRAM
 
     // LB: The addrspace should be tramsitted here, instead of later in
@@ -103,6 +104,13 @@ void Thread::Fork(VoidFunctionPtr func, int arg) {
 
     // LB: Observe that currentThread->space may be NULL at that time.
     this->space = currentThread->space;
+    if (this->space != NULL) {
+        thID = this->space->GetNewThreadID();
+    } else {
+        DEBUG('t', "currentThread space is NULL \n");
+        thID = -1;
+    }
+    threadID = thID;
 
 #endif // USER_PROGRAM
 
@@ -110,6 +118,7 @@ void Thread::Fork(VoidFunctionPtr func, int arg) {
     scheduler->ReadyToRun(this); // ReadyToRun assumes that interrupts
     // are disabled!
     (void)interrupt->SetLevel(oldLevel);
+    return thID;
 }
 
 //----------------------------------------------------------------------

@@ -88,6 +88,11 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     userStacksBitmap = new BitMap(maxUserThreads);
     userStacksBitmapLock = new Semaphore("user stack bitmap lock", 1);
     ASSERT(numPages <= NumPhysPages);
+    // Also setup the some other variables used later for thread creations
+    userThreadStates = new std::map<int, Semaphore*>();
+    currThreadID = 0;
+    currThreadIDLock = new Semaphore("thread counter lock", 1);
+
 
     DEBUG('a', "Initializing address space, num pages %d, size %d, %d user "
         "stacks\n", numPages, size, maxUserThreads);
@@ -188,7 +193,7 @@ void AddrSpace::RestoreState() {
     machine->pageTableSize = numPages;
 }
 
-int AddrSpace::GetNewThreadID() {
+int AddrSpace::GetNewThreadStackID() {
     userStacksBitmapLock->P();
     const int id = userStacksBitmap->Find();
     userStacksBitmapLock->V();
@@ -196,16 +201,29 @@ int AddrSpace::GetNewThreadID() {
     return id;
 }
 
-int AddrSpace::GetThreadIDStackTop(int threadID) {
-    ASSERT(threadID >= 0 && threadID < (int)maxUserThreads);
+int AddrSpace::GetThreadStackIDStackTop(int threadStackID) {
+    ASSERT(threadStackID >= 0 && threadStackID < (int)maxUserThreads);
     const int topAddress = numPages * PageSize;
-    return topAddress - threadID * UserStackSize - 16;
+    return topAddress - threadStackID * UserStackSize - 16;
 }
 
-void AddrSpace::FinishThread(int threadID) {
-    ASSERT(threadID >= 0 && threadID < (int)maxUserThreads);
-    DEBUG('a', "Deallocating user thread with ID %d\n", threadID);
+void AddrSpace::FinishThread(int threadStackID) {
+    ASSERT(threadStackID >= 0 && threadStackID < (int)maxUserThreads);
+    DEBUG('a', "Deallocating user thread with ID %d\n", threadStackID);
     userStacksBitmapLock->P();
-    userStacksBitmap->Clear(threadID);
+    userStacksBitmap->Clear(threadStackID);
     userStacksBitmapLock->V();
+}
+
+int AddrSpace::GetNewThreadID() {
+    currThreadIDLock->P();
+    int ret = currThreadID++;
+    (*userThreadStates)[ret] = new Semaphore("thread termination lock", 0);
+    currThreadIDLock->V();
+    return ret;
+}
+
+Semaphore *AddrSpace::GetThreadIDSemaphore(int threadID) {
+    return userThreadStates->at(threadID);
+
 }

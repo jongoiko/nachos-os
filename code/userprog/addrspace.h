@@ -13,6 +13,7 @@
 #ifndef ADDRSPACE_H
 #define ADDRSPACE_H
 
+#include <map>
 #include "bitmap.h"
 #include "copyright.h"
 #include "filesys.h"
@@ -34,9 +35,12 @@ class AddrSpace {
     void SaveState();    // Save/restore address space-specific
     void RestoreState(); // info on a context switch
 
+    int GetNewThreadStackID();
+    int GetThreadStackIDStackTop(int threadStackID);
+    void FinishThread(int threadStackID);
+    
     int GetNewThreadID();
-    int GetThreadIDStackTop(int threadID);
-    void FinishThread(int threadID);
+    Semaphore *GetThreadIDSemaphore(int threadID);
 
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
@@ -47,6 +51,12 @@ class AddrSpace {
     BitMap *userStacksBitmap; // Bitmap to keep track of which user threads are
     // currently under use
     Semaphore *userStacksBitmapLock;
+    // associate each thread to a semaphore for its termination
+    std::map<int, Semaphore*> *userThreadStates;
+    // counter for the thread IDs
+    int currThreadID;
+    // currently incrementing the counter for thread ids
+    Semaphore *currThreadIDLock;
 };
 
 #endif // ADDRSPACE_H

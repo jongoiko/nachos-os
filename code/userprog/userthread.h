@@ -10,5 +10,6 @@
 
 extern int do_UserThreadCreate(int f, int arg);
 extern void do_UserThreadExit(void);
+extern void do_UserThreadJoin(int threadID);
 
 #endif

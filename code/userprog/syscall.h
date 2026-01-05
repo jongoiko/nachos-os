@@ -38,6 +38,7 @@
 #define SC_PutInt 17
 #define SC_UserThreadCreate 18
 #define SC_UserThreadExit 19
+#define SC_UserThreadJoin 20
 
 #ifdef IN_USER_MODE
 
@@ -176,6 +177,11 @@ int UserThreadCreate(void f(void *arg), void *arg);
  * Terminate the currently running user thread
  */
 void UserThreadExit();
+
+/**
+ * Wait on termination of the specified thread using its thread id
+ */
+void UserThreadJoin(int threadID);
 
 #endif // IN_USER_MODE
 

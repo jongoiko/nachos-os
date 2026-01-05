@@ -1,6 +1,7 @@
 #include "userthread.h"
 #include "system.h"
 #include "thread.h"
+#include "synch.h"
 
 static void StartUserThread(int args) {
     const int *params = (int*)args;
@@ -11,11 +12,11 @@ static void StartUserThread(int args) {
     machine->WriteRegister(PCReg, f);
     machine->WriteRegister(NextPCReg, f + 4);
     machine->WriteRegister(StackReg,
-        currentThread->space->GetThreadIDStackTop(currentThread->threadID));
+        currentThread->space->GetThreadStackIDStackTop(currentThread->threadStackID));
     // Pass the thread function's argument through the stack.
     int stackPointer = machine->ReadRegister(StackReg);
     DEBUG('a', "Setting initial stack pointer of thread ID %d to %d\n",
-        currentThread->threadID, stackPointer);
+        currentThread->threadStackID, stackPointer);
     stackPointer -= 4;
     machine->WriteMem(stackPointer, 4, arg);
     machine->WriteRegister(StackReg, stackPointer);
@@ -27,15 +28,22 @@ static void StartUserThread(int args) {
 int do_UserThreadCreate(int f, int arg) {
     Thread *newThread = new Thread("user thread"); // TODO: Unique thread name
     newThread->space = currentThread->space;
-    newThread->threadID = newThread->space->GetNewThreadID();
-    if (newThread->threadID < 0) {
+    newThread->threadStackID = newThread->space->GetNewThreadStackID();
+    if (newThread->threadStackID < 0) {
         return -1;
     }
-    newThread->Fork(StartUserThread, (int) new int[2]{ f, arg });
-    return newThread->threadID;
+    int thId = newThread->Fork(StartUserThread, (int) new int[2]{ f, arg });
+    return thId;
 }
 
 void do_UserThreadExit(void) {
-    currentThread->space->FinishThread(currentThread->threadID);
+    currentThread->space->FinishThread(currentThread->threadStackID);
+    Semaphore *thSem = currentThread->space->GetThreadIDSemaphore(currentThread->threadID);
+    thSem->V();
     currentThread->Finish();
+}
+
+void do_UserThreadJoin(int threadID) {
+    Semaphore *thSem = currentThread->space->GetThreadIDSemaphore(threadID);
+    thSem->P();
 }
