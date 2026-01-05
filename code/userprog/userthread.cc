@@ -10,11 +10,12 @@ static void StartUserThread(int args) {
     // We need to set the program counter to the address of the function to run.
     machine->WriteRegister(PCReg, f);
     machine->WriteRegister(NextPCReg, f + 4);
-    // Note that the stack is assumed to be word-aligned, so subtracting 2 *
-    // PageSize from it keeps it aligned.
-    machine->WriteRegister(StackReg, machine->ReadRegister(StackReg) - 2 * PageSize);
+    machine->WriteRegister(StackReg,
+        currentThread->space->GetThreadIDStackTop(currentThread->threadID));
     // Pass the thread function's argument through the stack.
     int stackPointer = machine->ReadRegister(StackReg);
+    DEBUG('a', "Setting initial stack pointer of thread ID %d to %d\n",
+        currentThread->threadID, stackPointer);
     stackPointer -= 4;
     machine->WriteMem(stackPointer, 4, arg);
     machine->WriteRegister(StackReg, stackPointer);
@@ -26,10 +27,15 @@ static void StartUserThread(int args) {
 int do_UserThreadCreate(int f, int arg) {
     Thread *newThread = new Thread("user thread"); // TODO: Unique thread name
     newThread->space = currentThread->space;
+    newThread->threadID = newThread->space->GetNewThreadID();
+    if (newThread->threadID < 0) {
+        return -1;
+    }
     newThread->Fork(StartUserThread, (int) new int[2]{ f, arg });
-    return 0;
+    return newThread->threadID;
 }
 
 void do_UserThreadExit(void) {
+    currentThread->space->FinishThread(currentThread->threadID);
     currentThread->Finish();
 }

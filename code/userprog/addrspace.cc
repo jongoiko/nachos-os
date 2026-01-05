@@ -79,8 +79,18 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     // at least until we have
     // virtual memory
 
-    DEBUG('a', "Initializing address space, num pages %d, size %d\n", numPages,
-          size);
+    // We now use the remaining space in physical memory for additional user stacks.
+    const int remainingPages = NumPhysPages - numPages;
+    const int numStacks = (remainingPages * PageSize) / UserStackSize;
+    size += UserStackSize * numStacks;
+    numPages = divRoundUp(size, PageSize);
+    maxUserThreads = numStacks + 1;
+    userStacksBitmap = new BitMap(maxUserThreads);
+    userStacksBitmapLock = new Semaphore("user stack bitmap lock", 1);
+    ASSERT(numPages <= NumPhysPages);
+
+    DEBUG('a', "Initializing address space, num pages %d, size %d, %d user "
+        "stacks\n", numPages, size, maxUserThreads);
     // first, set up the translation
     pageTable = new TranslationEntry[numPages];
     for (i = 0; i < numPages; i++) {
@@ -176,4 +186,26 @@ void AddrSpace::SaveState() {}
 void AddrSpace::RestoreState() {
     machine->pageTable = pageTable;
     machine->pageTableSize = numPages;
+}
+
+int AddrSpace::GetNewThreadID() {
+    userStacksBitmapLock->P();
+    const int id = userStacksBitmap->Find();
+    userStacksBitmapLock->V();
+    DEBUG('a', "Allocating new user thread with ID %d\n", id);
+    return id;
+}
+
+int AddrSpace::GetThreadIDStackTop(int threadID) {
+    ASSERT(threadID >= 0 && threadID < (int)maxUserThreads);
+    const int topAddress = numPages * PageSize;
+    return topAddress - threadID * UserStackSize - 16;
+}
+
+void AddrSpace::FinishThread(int threadID) {
+    ASSERT(threadID >= 0 && threadID < (int)maxUserThreads);
+    DEBUG('a', "Deallocating user thread with ID %d\n", threadID);
+    userStacksBitmapLock->P();
+    userStacksBitmap->Clear(threadID);
+    userStacksBitmapLock->V();
 }
