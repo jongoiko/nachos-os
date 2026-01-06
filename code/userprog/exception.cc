@@ -152,7 +152,8 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_UserThreadJoin: {
-            do_UserThreadJoin(arg1);
+            int ret = do_UserThreadJoin(arg1);
+            machine->WriteRegister(2, ret);
             break;
         }
         default: {

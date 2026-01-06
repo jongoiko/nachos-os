@@ -236,6 +236,13 @@ int AddrSpace::GetNewThreadID() {
 }
 
 ThreadStateInfo *AddrSpace::GetThreadIDStateInfo(int threadID) {
-    ASSERT(threadID >= 0 && userThreadStates->find(threadID) != userThreadStates->end()); // Make sure that we have a valid threadID, or stop the machine otherwise
-    return userThreadStates->at(threadID);
+    if (userThreadStates->find(threadID) == userThreadStates->end()) // Make sure that we have a valid threadIDs 
+    { 
+        return NULL;
+    } 
+    else 
+    {
+        return userThreadStates->at(threadID);
+    }
+        
 }

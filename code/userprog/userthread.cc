@@ -41,8 +41,14 @@ void do_UserThreadExit(void) {
     currentThread->Finish();
 }
 
-void do_UserThreadJoin(int threadID) {
+int do_UserThreadJoin(int threadID) {
     ThreadStateInfo *thSem = currentThread->space->GetThreadIDStateInfo(threadID);
+    
+    // Handle the case where there is a problem with the thread specified by the user
+    if (thSem == NULL) {
+        DEBUG('a', "The thread's id is incorrect\n");
+        return -1;
+    }
 
     thSem->lock->P();
     // We join and wait only if the thread is not already finished
@@ -51,4 +57,6 @@ void do_UserThreadJoin(int threadID) {
         thSem->lock->V();
         thSem->state->P();
     }
+
+    return 0;
 }
