@@ -48,11 +48,18 @@ static void ReadAtVirtual(OpenFile *executable, int virtualaddr, int numBytes,
         int position, TranslationEntry *pageTable, unsigned numPages) {
     char buffer[numBytes];
     executable->ReadAt(buffer, numBytes, position);
+    // The following is a "hack" to make WriteMem use pageTable for virtual
+    // address translation: we write the page table to the machine, we do the
+    // write, and finally restore the original page table.
+    TranslationEntry *prevPageTable = machine->pageTable;
+    int prevPageTableSize = machine->pageTableSize;
     machine->pageTable = pageTable;
     machine->pageTableSize = numPages;
     for (int i = 0; i < numBytes; i++) {
         machine->WriteMem(virtualaddr + i, 1, buffer[i]);
     }
+    machine->pageTable = prevPageTable;
+    machine->pageTableSize = prevPageTableSize;
 }
 
 //----------------------------------------------------------------------
@@ -118,7 +125,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     pageTable = new TranslationEntry[numPages];
     for (i = 0; i < numPages; i++) {
         pageTable[i].virtualPage = i; // for now, virtual page # = phys page #
-        pageTable[i].physicalPage = i;
+        pageTable[i].physicalPage = frameProvider->GetEmptyFrame();
         pageTable[i].valid = TRUE;
         pageTable[i].use = FALSE;
         pageTable[i].dirty = FALSE;
@@ -128,10 +135,6 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     }
 
     userSemaphoresLock = new Semaphore("user semaphores lock", 1);
-
-    // zero out the entire address space, to zero the unitialized data segment
-    // and the stack segment
-    bzero(machine->mainMemory, size);
 
     // then, copy in the code and data segments into memory
     if (noffH.code.size > 0) {
