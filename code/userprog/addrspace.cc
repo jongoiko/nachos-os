@@ -88,6 +88,11 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     userStacksBitmap = new BitMap(maxUserThreads);
     userStacksBitmapLock = new Semaphore("user stack bitmap lock", 1);
     ASSERT(numPages <= NumPhysPages);
+    // Also setup the some other variables used later for thread creations
+    userThreadStates = new std::map<int, ThreadStateInfo*>();
+    currThreadID = 0;
+    currThreadIDLock = new Semaphore("thread counter lock", 1);
+
 
     DEBUG('a', "Initializing address space, num pages %d, size %d, %d user "
         "stacks\n", numPages, size, maxUserThreads);
@@ -158,9 +163,9 @@ void AddrSpace::InitRegisters() {
     // of branch delay possibility
     machine->WriteRegister(NextPCReg, 4);
 
-    // Set the stack register to the end of the address space, where we
+    // Set the stack register to the > of the address space, where we
     // allocated the stack; but subtract off a bit, to make sure we don't
-    // accidentally reference off the end!
+    // accidentally reference off the >!
     machine->WriteRegister(StackReg, numPages * PageSize - 16);
     DEBUG('a', "Initializing stack register to %d\n", numPages * PageSize - 16);
 }
@@ -188,7 +193,7 @@ void AddrSpace::RestoreState() {
     machine->pageTableSize = numPages;
 }
 
-int AddrSpace::GetNewThreadID() {
+int AddrSpace::GetNewThreadStackID() {
     userStacksBitmapLock->P();
     const int id = userStacksBitmap->Find();
     userStacksBitmapLock->V();
@@ -196,16 +201,48 @@ int AddrSpace::GetNewThreadID() {
     return id;
 }
 
-int AddrSpace::GetThreadIDStackTop(int threadID) {
-    ASSERT(threadID >= 0 && threadID < (int)maxUserThreads);
+int AddrSpace::GetThreadStackIDStackTop(int threadStackID) {
+    ASSERT(threadStackID >= 0 && threadStackID < (int)maxUserThreads);
     const int topAddress = numPages * PageSize;
-    return topAddress - threadID * UserStackSize - 16;
+    return topAddress - threadStackID * UserStackSize - 16;
 }
 
-void AddrSpace::FinishThread(int threadID) {
-    ASSERT(threadID >= 0 && threadID < (int)maxUserThreads);
-    DEBUG('a', "Deallocating user thread with ID %d\n", threadID);
+void AddrSpace::FinishThread(int threadStackID) {
+    // Deallocate the stack
+    ASSERT(threadStackID >= 0 && threadStackID < (int)maxUserThreads);
+    DEBUG('a', "Deallocating user thread with ID %d\n", threadStackID);
     userStacksBitmapLock->P();
-    userStacksBitmap->Clear(threadID);
+    userStacksBitmap->Clear(threadStackID);
     userStacksBitmapLock->V();
+
+    // Signal to every thread waiting on it (and future ones) that it is finished
+    ThreadStateInfo *thSem = currentThread->space->GetThreadIDStateInfo(currentThread->threadID);
+    thSem->lock->P();
+    // We post for all the threads that are waiting for this one to finish
+    for (int i = 0; i < thSem->numThreadWaiting; i++) {
+        thSem->state->V();
+    }
+    // We declare to all future thread that want to wait on this one that it is already finished
+    thSem->finished = true;
+    thSem->lock->V();
+}
+
+int AddrSpace::GetNewThreadID() {
+    currThreadIDLock->P();
+    int ret = currThreadID++;
+    (*userThreadStates)[ret] = new ThreadStateInfo{false, new Semaphore("thread termination lock", 0), 0, new Semaphore("thread info structure lock", 1)};
+    currThreadIDLock->V();
+    return ret;
+}
+
+ThreadStateInfo *AddrSpace::GetThreadIDStateInfo(int threadID) {
+    if (userThreadStates->find(threadID) == userThreadStates->end()) // Make sure that we have a valid threadIDs 
+    { 
+        return NULL;
+    } 
+    else 
+    {
+        return userThreadStates->at(threadID);
+    }
+        
 }

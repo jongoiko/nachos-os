@@ -87,7 +87,7 @@ class Thread {
 
     // basic thread operations
 
-    void Fork(VoidFunctionPtr func, int arg); // Make thread run (*func)(arg)
+    int Fork(VoidFunctionPtr func, int arg); // Make thread run (*func)(arg)
     void Yield();                             // Relinquish the CPU if any
     // other thread is runnable
     void Sleep(); // Put the thread to sleep and
@@ -125,6 +125,7 @@ class Thread {
     void RestoreUserState(); // restore user-level register state
 
     AddrSpace *space; // User code this thread is running.
+    int threadStackID;
     int threadID;
 #endif
 };

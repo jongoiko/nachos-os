@@ -151,6 +151,11 @@ static void ExecuteSyscall(int syscallNumber) {
             do_UserThreadExit();
             break;
         }
+        case SC_UserThreadJoin: {
+            int ret = do_UserThreadJoin(arg1);
+            machine->WriteRegister(2, ret);
+            break;
+        }
         default: {
             printf("Unexpected user mode syscall %d\n", syscallNumber);
             ASSERT(FALSE);
