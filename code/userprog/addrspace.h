@@ -13,11 +13,23 @@
 #ifndef ADDRSPACE_H
 #define ADDRSPACE_H
 
+#include <map>
+#include "bitmap.h"
 #include "copyright.h"
 #include "filesys.h"
 #include "translate.h"
+#include "synch.h"
+#include <vector>
 
-#define UserStackSize 1024 // increase this as necessary!
+#define UserStackSize 256 // increase this as necessary!
+
+// Structure to store information about the termination of thread : used for joining
+typedef struct _ThreadStateInfo {
+  bool finished; // boolean to know whether the associated is already finished or not
+  Semaphore *state; // the actual semaphore to wait on for joining
+  int numThreadWaiting; // the number of threads that are waiting on this semaphore
+  Semaphore *lock; // Lock to atomize operations on this structure
+} ThreadStateInfo;
 
 class AddrSpace {
   public:
@@ -31,12 +43,43 @@ class AddrSpace {
 
     void SaveState();    // Save/restore address space-specific
     void RestoreState(); // info on a context switch
+    int GetThreadCount(); // step 3 action 2.2
+    void wait_for_threads(); // step 3 action 2.2
+    void cond_signal(); // step 3 action 2.2
+
+    int th_counter; // step 3 action 2.2
+    Semaphore *counter_lock; // step 3 action 2.2
+    Semaphore *threads_done; // step 3 action 2.2
+
+    int GetNewThreadStackID();
+    int GetThreadStackIDStackTop(int threadStackID);
+    void FinishThread(int threadStackID);
+    
+    int GetNewThreadID();
+    ThreadStateInfo *GetThreadIDStateInfo(int threadID);
+
+    int UserSemaphoreCreate(int n);
+    int UserSemaphoreP(int semNumber);
+    int UserSemaphoreV(int semNumber);
 
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
     // for now!
     unsigned int numPages; // Number of pages in the virtual
     // address space
+    unsigned int maxUserThreads; // Maximum number of user threads
+    BitMap *userStacksBitmap; // Bitmap to keep track of which user threads are
+    // currently under use
+    Semaphore *userStacksBitmapLock;
+    // associate each thread to a semaphore for its termination (N.B. : we can potentially put the integer 
+    // within the ThreadStateInfo struct, and use an std::vector instead)
+    std::map<int, ThreadStateInfo*> *userThreadStates;
+    // counter for the thread IDs
+    int currThreadID;
+    // currently incrementing the counter for thread ids
+    Semaphore *currThreadIDLock;
+    std::vector<Semaphore*> userSemaphores; // List of created user semaphores
+    Semaphore *userSemaphoresLock;
 };
 
 #endif // ADDRSPACE_H

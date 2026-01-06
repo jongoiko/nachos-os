@@ -19,6 +19,8 @@
 #include "copyright.h"
 #include "noff.h"
 #include "system.h"
+#include "synch.h"
+
 
 #include <strings.h> /* for bzero */
 
@@ -61,6 +63,11 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     NoffHeader noffH;
     unsigned int i, size;
 
+    //kim : Initialize the mutex and condition variables
+    counter_lock = new Semaphore("mut_th_count", 1);
+    threads_done = new Semaphore("cond_th_count", 0);
+    th_counter = 1;
+
     executable->ReadAt((char *)&noffH, sizeof(noffH), 0);
     if ((noffH.noffMagic != NOFFMAGIC) &&
         (WordToHost(noffH.noffMagic) == NOFFMAGIC))
@@ -79,8 +86,23 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     // at least until we have
     // virtual memory
 
-    DEBUG('a', "Initializing address space, num pages %d, size %d\n", numPages,
-          size);
+    // We now use the remaining space in physical memory for additional user stacks.
+    const int remainingPages = NumPhysPages - numPages;
+    const int numStacks = (remainingPages * PageSize) / UserStackSize;
+    size += UserStackSize * numStacks;
+    numPages = divRoundUp(size, PageSize);
+    maxUserThreads = numStacks + 1;
+    userStacksBitmap = new BitMap(maxUserThreads);
+    userStacksBitmapLock = new Semaphore("user stack bitmap lock", 1);
+    ASSERT(numPages <= NumPhysPages);
+    // Also setup the some other variables used later for thread creations
+    userThreadStates = new std::map<int, ThreadStateInfo*>();
+    currThreadID = 0;
+    currThreadIDLock = new Semaphore("thread counter lock", 1);
+
+
+    DEBUG('a', "Initializing address space, num pages %d, size %d, %d user "
+        "stacks\n", numPages, size, maxUserThreads);
     // first, set up the translation
     pageTable = new TranslationEntry[numPages];
     for (i = 0; i < numPages; i++) {
@@ -93,6 +115,8 @@ AddrSpace::AddrSpace(OpenFile *executable) {
                                        // a separate page, we could set its
                                        // pages to be read-only
     }
+
+    userSemaphoresLock = new Semaphore("user semaphores lock", 1);
 
     // zero out the entire address space, to zero the unitialized data segment
     // and the stack segment
@@ -122,6 +146,8 @@ AddrSpace::~AddrSpace() {
     // LB: Missing [] for delete
     // delete pageTable;
     delete[] pageTable;
+    delete counter_lock;
+    delete threads_done;
     // End of modification
 }
 
@@ -148,9 +174,9 @@ void AddrSpace::InitRegisters() {
     // of branch delay possibility
     machine->WriteRegister(NextPCReg, 4);
 
-    // Set the stack register to the end of the address space, where we
+    // Set the stack register to the > of the address space, where we
     // allocated the stack; but subtract off a bit, to make sure we don't
-    // accidentally reference off the end!
+    // accidentally reference off the >!
     machine->WriteRegister(StackReg, numPages * PageSize - 16);
     DEBUG('a', "Initializing stack register to %d\n", numPages * PageSize - 16);
 }
@@ -176,4 +202,96 @@ void AddrSpace::SaveState() {}
 void AddrSpace::RestoreState() {
     machine->pageTable = pageTable;
     machine->pageTableSize = numPages;
+}
+
+int AddrSpace::GetNewThreadStackID() {
+    userStacksBitmapLock->P();
+    const int id = userStacksBitmap->Find();
+    userStacksBitmapLock->V();
+    DEBUG('a', "Allocating new user thread with ID %d\n", id);
+    return id;
+}
+
+int AddrSpace::GetThreadStackIDStackTop(int threadStackID) {
+    ASSERT(threadStackID >= 0 && threadStackID < (int)maxUserThreads);
+    const int topAddress = numPages * PageSize;
+    return topAddress - threadStackID * UserStackSize - 16;
+}
+
+void AddrSpace::FinishThread(int threadStackID) {
+    // Deallocate the stack
+    ASSERT(threadStackID >= 0 && threadStackID < (int)maxUserThreads);
+    DEBUG('a', "Deallocating user thread with ID %d\n", threadStackID);
+    userStacksBitmapLock->P();
+    userStacksBitmap->Clear(threadStackID);
+    userStacksBitmapLock->V();
+
+    // Signal to every thread waiting on it (and future ones) that it is finished
+    ThreadStateInfo *thSem = currentThread->space->GetThreadIDStateInfo(currentThread->threadID);
+    thSem->lock->P();
+    // We post for all the threads that are waiting for this one to finish
+    for (int i = 0; i < thSem->numThreadWaiting; i++) {
+        thSem->state->V();
+    }
+    // We declare to all future thread that want to wait on this one that it is already finished
+    thSem->finished = true;
+    thSem->lock->V();
+}
+
+int AddrSpace::GetNewThreadID() {
+    currThreadIDLock->P();
+    int ret = currThreadID++;
+    (*userThreadStates)[ret] = new ThreadStateInfo{false, new Semaphore("thread termination lock", 0), 0, new Semaphore("thread info structure lock", 1)};
+    currThreadIDLock->V();
+    return ret;
+}
+
+ThreadStateInfo *AddrSpace::GetThreadIDStateInfo(int threadID) {
+    if (userThreadStates->find(threadID) == userThreadStates->end())
+        // Make sure that we have a valid threadIDs 
+    { 
+        return NULL;
+    } 
+    else 
+    {
+        return userThreadStates->at(threadID);
+    }
+}
+
+int AddrSpace::UserSemaphoreCreate(int n) {
+    userSemaphoresLock->P();
+    userSemaphores.push_back(new Semaphore("user semaphore", n));
+    userSemaphoresLock->V();
+    return userSemaphores.size() - 1;
+}
+
+int AddrSpace::UserSemaphoreP(int semaphoreNumber) {
+    if (semaphoreNumber < 0 || (unsigned)semaphoreNumber >= userSemaphores.size()) {
+        return -1;
+    }
+    userSemaphores[semaphoreNumber]->P();
+    return 0;
+}
+
+int AddrSpace::UserSemaphoreV(int semaphoreNumber) {
+    if (semaphoreNumber < 0 || (unsigned)semaphoreNumber >= userSemaphores.size()) {
+        return -1;
+    }
+    userSemaphores[semaphoreNumber]->V();
+    return 0;
+}
+
+int AddrSpace::GetThreadCount() {
+    return th_counter;
+}
+
+void AddrSpace::wait_for_threads() {
+    while (GetThreadCount() > 1) {
+        // Wait for all threads to finish
+        threads_done->P();
+    }
+}
+
+void AddrSpace::cond_signal() {
+    threads_done->V();
 }

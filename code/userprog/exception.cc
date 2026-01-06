@@ -24,6 +24,7 @@
 #include "copyright.h"
 #include "syscall.h"
 #include "system.h"
+#include "userthread.h"
 
 //----------------------------------------------------------------------
 // UpdatePC : Increments the Program Counter register in order to resume
@@ -85,7 +86,8 @@ void copyStringFromMachine(int from, char *to, unsigned size) {
 }
 
 static void ExecuteSyscall(int syscallNumber) {
-    int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5);
+    int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5),
+        arg3 = machine->ReadRegister(6);
     switch (syscallNumber) {
         case SC_Halt: {
             DEBUG('a', "Shutdown, initiated by user program.\n");
@@ -139,6 +141,39 @@ static void ExecuteSyscall(int syscallNumber) {
         }
         case SC_PutInt: {
             synchConsole->SynchPutInt(arg1);
+            break;
+        }
+        case SC_UserThreadCreate: {
+            int ret = do_UserThreadCreate(arg1, arg2, arg3);
+            machine->WriteRegister(2, ret);
+            break;
+        }
+        case SC_UserThreadExit: {
+            do_UserThreadExit();
+            break;
+        }
+        case SC_UserThreadJoin: {
+            int ret = do_UserThreadJoin(arg1);
+            machine->WriteRegister(2, ret);
+            break;
+        }
+        case SC_SemaphoreCreate: {
+            int newSemaphore = currentThread->space->UserSemaphoreCreate(arg2);
+            machine->WriteMem(arg1, sizeof(newSemaphore), newSemaphore);
+            break;
+        }
+        case SC_SemaphoreP: {
+            int semNumber;
+            machine->ReadMem(arg1, sizeof(semNumber), &semNumber);
+            int ret = currentThread->space->UserSemaphoreP(semNumber);
+            machine->WriteRegister(2, ret);
+            break;
+        }
+        case SC_SemaphoreV: {
+            int semNumber;
+            machine->ReadMem(arg1, sizeof(semNumber), &semNumber);
+            int ret = currentThread->space->UserSemaphoreV(semNumber);
+            machine->WriteRegister(2, ret);
             break;
         }
         default: {

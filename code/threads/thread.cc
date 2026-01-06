@@ -88,12 +88,13 @@ Thread::~Thread() {
 //      "arg" is a single argument to be passed to the procedure.
 //----------------------------------------------------------------------
 
-void Thread::Fork(VoidFunctionPtr func, int arg) {
+int Thread::Fork(VoidFunctionPtr func, int arg) {
     DEBUG('t', "Forking thread \"%s\" with func = 0x%x, arg = %d\n", name,
           (int)func, arg);
 
     StackAllocate(func, arg);
-
+    int thID = 0;
+    
 #ifdef USER_PROGRAM
 
     // LB: The addrspace should be tramsitted here, instead of later in
@@ -103,6 +104,17 @@ void Thread::Fork(VoidFunctionPtr func, int arg) {
 
     // LB: Observe that currentThread->space may be NULL at that time.
     this->space = currentThread->space;
+    if (this->space != NULL) {
+        thID = this->space->GetNewThreadID();
+    } else {
+        DEBUG('t', "currentThread space is NULL \n");
+        thID = -1;
+    }
+    threadID = thID;
+
+    this->space->counter_lock->P();
+    this->space->th_counter++;
+    this->space->counter_lock->V();
 
 #endif // USER_PROGRAM
 
@@ -110,6 +122,7 @@ void Thread::Fork(VoidFunctionPtr func, int arg) {
     scheduler->ReadyToRun(this); // ReadyToRun assumes that interrupts
     // are disabled!
     (void)interrupt->SetLevel(oldLevel);
+    return thID;
 }
 
 //----------------------------------------------------------------------
@@ -163,11 +176,20 @@ void Thread::Finish() {
     ASSERT(threadToBeDestroyed == NULL);
     // End of addition
 
+    
+    this->space->counter_lock->P();
+    this->space->th_counter--;
+    if (this->space->th_counter == 1) {
+        this->space->threads_done->V();
+    }
+    this->space->counter_lock->V();
+
+
     threadToBeDestroyed = currentThread;
     Sleep(); // invokes SWITCH
-    // not reached
-}
+    //not reached
 
+}
 //----------------------------------------------------------------------
 // Thread::Yield
 //      Relinquish the CPU if any other thread is ready to run.
@@ -194,6 +216,7 @@ void Thread::Yield() {
 
     DEBUG('t', "Yielding thread \"%s\"\n", getName());
 
+    // context switch :
     nextThread = scheduler->FindNextToRun();
     if (nextThread != NULL) {
         scheduler->ReadyToRun(this);

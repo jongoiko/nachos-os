@@ -29,6 +29,21 @@ __start:
 	.end __start
 
 /* -------------------------------------------------------------
+ * ExecuteUserThread
+ *   This stub calls the subroutine whose address is stored in register 0, and
+ *   then executes UserThreadExit. It is the entry point of user-level threads,
+ *   and its purpose is to ensure that UserThreadExit is called even if the user
+ *   program does not do it explicitly.
+ * -------------------------------------------------------------
+ */
+	.globl ExecuteUserThread
+	.ent	ExecuteUserThread
+ExecuteUserThread:
+	jalr $2
+	jal UserThreadExit
+	.end ExecuteUserThread
+
+/* -------------------------------------------------------------
  * System call stubs:
  *	Assembly language assist to make system calls to the Nachos kernel.
  *	There is one stub per system call, that places the code for the
@@ -184,6 +199,55 @@ PutInt:
 	syscall
 	j	$31
 	.end PutInt
+
+	.globl UserThreadCreate
+	.ent	UserThreadCreate
+UserThreadCreate:
+	addiu $2,$0,SC_UserThreadCreate
+	addiu $6,$0,ExecuteUserThread
+	syscall
+	j	$31
+	.end UserThreadCreate
+
+	.globl UserThreadExit
+	.ent	UserThreadExit
+UserThreadExit:
+	addiu $2,$0,SC_UserThreadExit
+	syscall
+	j	$31
+	.end UserThreadExit
+
+	.globl UserThreadJoin
+	.ent	UserThreadJoin
+UserThreadJoin:
+	addiu $2,$0,SC_UserThreadJoin
+	syscall
+	j	$31
+	.end UserThreadJoin
+
+	.globl SemaphoreCreate
+	.ent	SemaphoreCreate
+SemaphoreCreate:
+	addiu $2,$0,SC_SemaphoreCreate
+	syscall
+	j	$31
+	.end SemaphoreCreate
+
+	.globl SemaphoreP
+	.ent	SemaphoreP
+SemaphoreP:
+	addiu $2,$0,SC_SemaphoreP
+	syscall
+	j	$31
+	.end SemaphoreP
+
+	.globl SemaphoreV
+	.ent	SemaphoreV
+SemaphoreV:
+	addiu $2,$0,SC_SemaphoreV
+	syscall
+	j	$31
+	.end SemaphoreV
 
 /* dummy function to keep gcc happy */
         .globl  __main

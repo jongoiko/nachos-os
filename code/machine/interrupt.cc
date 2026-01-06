@@ -23,6 +23,7 @@
 #include "interrupt.h"
 #include "copyright.h"
 #include "system.h"
+#include "addrspace.h"
 
 // String definitions for debugging messages
 
@@ -227,11 +228,19 @@ void Interrupt::Idle() {
 //      Shut down Nachos cleanly, printing out performance statistics.
 //----------------------------------------------------------------------
 void Interrupt::Halt() {
+        AddrSpace* space = currentThread->space;
+        // currentThread->space->counter_lock->P();
+        // currentThread->space->th_counter--;
+        // currentThread->space->counter_lock->V();
+        space->wait_for_threads(); // step 3 action 2.2
+    
+
+    // currentThread->space->cond_signal();
     printf("Machine halting!\n\n");
     stats->Print();
     Cleanup(); // Never returns.
-}
 
+}
 //----------------------------------------------------------------------
 // Interrupt::Schedule
 //      Arrange for the CPU to be interrupted when simulated time

@@ -36,6 +36,12 @@
 #define SC_GetInt 15
 #define SC_PutString 16
 #define SC_PutInt 17
+#define SC_UserThreadCreate 18
+#define SC_UserThreadExit 19
+#define SC_UserThreadJoin 20
+#define SC_SemaphoreCreate 21
+#define SC_SemaphoreP 22
+#define SC_SemaphoreV 23
 
 #ifdef IN_USER_MODE
 
@@ -162,6 +168,33 @@ void PutString(char *s);
 /* Print a signed integer to the console.
  */
 void PutInt(int n);
+
+/**
+ * Launch a new user thread to run the provided function with the provided
+ * argument pointer.
+ * Returns -1 if : can't allocate the space structure, no space for the stack.
+ */
+int UserThreadCreate(void f(void *arg), void *arg);
+
+/**
+ * Terminate the currently running user thread
+ */
+void UserThreadExit();
+
+/**
+ * Wait on termination of the specified thread using its thread id
+ */
+void UserThreadJoin(int threadID);
+
+/**
+ * Semaphores: create a semaphore, wait on a created semaphore (P) or post to a
+ * created semaphore (V). Each function returns 0 on success and -1 on failure.
+ */
+typedef int sem_t;
+
+int SemaphoreCreate(sem_t *s, int n);
+int SemaphoreP(sem_t *s);
+int SemaphoreV(sem_t *s);
 
 #endif // IN_USER_MODE
 

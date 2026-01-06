@@ -72,6 +72,7 @@ class Console {
     int incoming; // Contains the character to be read,
     // if there is one available.
     // Otherwise contains EOF.
+    bool eofReached; // Did we reach EOF?
 };
 
 #endif // CONSOLE_H
