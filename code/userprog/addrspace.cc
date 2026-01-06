@@ -163,9 +163,9 @@ void AddrSpace::InitRegisters() {
     // of branch delay possibility
     machine->WriteRegister(NextPCReg, 4);
 
-    // Set the stack register to the end of the address space, where we
+    // Set the stack register to the > of the address space, where we
     // allocated the stack; but subtract off a bit, to make sure we don't
-    // accidentally reference off the end!
+    // accidentally reference off the >!
     machine->WriteRegister(StackReg, numPages * PageSize - 16);
     DEBUG('a', "Initializing stack register to %d\n", numPages * PageSize - 16);
 }
@@ -224,6 +224,6 @@ int AddrSpace::GetNewThreadID() {
 }
 
 Semaphore *AddrSpace::GetThreadIDSemaphore(int threadID) {
+    ASSERT(threadID >= 0 && userThreadStates->find(threadID) != userThreadStates->end()); // Make sure that we have a valid threadID, or stop the machine otherwise
     return userThreadStates->at(threadID);
-
 }

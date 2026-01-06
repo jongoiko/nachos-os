@@ -1,7 +1,5 @@
 #include "syscall.h"
 
-#include "syscall.h"
-
 void threadFunction(void* arg) {
     PutString("Hello from child thread!\n");
     UserThreadExit();
