@@ -38,6 +38,9 @@
 #define SC_PutInt 17
 #define SC_UserThreadCreate 18
 #define SC_UserThreadExit 19
+#define SC_SemaphoreCreate 20
+#define SC_SemaphoreP 21
+#define SC_SemaphoreV 22
 
 #ifdef IN_USER_MODE
 
@@ -176,6 +179,16 @@ int UserThreadCreate(void f(void *arg), void *arg);
  * Terminate the currently running user thread
  */
 void UserThreadExit();
+
+/**
+ * Semaphores: create a semaphore, wait on a created semaphore (P) or post to a
+ * created semaphore (V). Each function returns 0 on success and -1 on failure.
+ */
+typedef int sem_t;
+
+int SemaphoreCreate(sem_t *s, int n);
+int SemaphoreP(sem_t *s);
+int SemaphoreV(sem_t *s);
 
 #endif // IN_USER_MODE
 

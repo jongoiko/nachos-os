@@ -151,6 +151,25 @@ static void ExecuteSyscall(int syscallNumber) {
             do_UserThreadExit();
             break;
         }
+        case SC_SemaphoreCreate: {
+            int newSemaphore = currentThread->space->UserSemaphoreCreate(arg2);
+            machine->WriteMem(arg1, sizeof(newSemaphore), newSemaphore);
+            break;
+        }
+        case SC_SemaphoreP: {
+            int semNumber;
+            machine->ReadMem(arg1, sizeof(semNumber), &semNumber);
+            int ret = currentThread->space->UserSemaphoreP(semNumber);
+            machine->WriteRegister(2, ret);
+            break;
+        }
+        case SC_SemaphoreV: {
+            int semNumber;
+            machine->ReadMem(arg1, sizeof(semNumber), &semNumber);
+            int ret = currentThread->space->UserSemaphoreV(semNumber);
+            machine->WriteRegister(2, ret);
+            break;
+        }
         default: {
             printf("Unexpected user mode syscall %d\n", syscallNumber);
             ASSERT(FALSE);

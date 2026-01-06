@@ -18,6 +18,7 @@
 #include "filesys.h"
 #include "translate.h"
 #include "synch.h"
+#include <vector>
 
 #define UserStackSize 256 // increase this as necessary!
 
@@ -38,6 +39,10 @@ class AddrSpace {
     int GetThreadIDStackTop(int threadID);
     void FinishThread(int threadID);
 
+    int UserSemaphoreCreate(int n);
+    int UserSemaphoreP(int semNumber);
+    int UserSemaphoreV(int semNumber);
+
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
     // for now!
@@ -47,6 +52,8 @@ class AddrSpace {
     BitMap *userStacksBitmap; // Bitmap to keep track of which user threads are
     // currently under use
     Semaphore *userStacksBitmapLock;
+    std::vector<Semaphore*> userSemaphores; // List of created user semaphores
+    Semaphore *userSemaphoresLock;
 };
 
 #endif // ADDRSPACE_H

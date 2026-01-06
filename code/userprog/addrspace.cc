@@ -104,6 +104,8 @@ AddrSpace::AddrSpace(OpenFile *executable) {
                                        // pages to be read-only
     }
 
+    userSemaphoresLock = new Semaphore("user semaphores lock", 1);
+
     // zero out the entire address space, to zero the unitialized data segment
     // and the stack segment
     bzero(machine->mainMemory, size);
@@ -208,4 +210,27 @@ void AddrSpace::FinishThread(int threadID) {
     userStacksBitmapLock->P();
     userStacksBitmap->Clear(threadID);
     userStacksBitmapLock->V();
+}
+
+int AddrSpace::UserSemaphoreCreate(int n) {
+    userSemaphoresLock->P();
+    userSemaphores.push_back(new Semaphore("user semaphore", n));
+    userSemaphoresLock->V();
+    return userSemaphores.size() - 1;
+}
+
+int AddrSpace::UserSemaphoreP(int semaphoreNumber) {
+    if (semaphoreNumber < 0 || (unsigned)semaphoreNumber >= userSemaphores.size()) {
+        return -1;
+    }
+    userSemaphores[semaphoreNumber]->P();
+    return 0;
+}
+
+int AddrSpace::UserSemaphoreV(int semaphoreNumber) {
+    if (semaphoreNumber < 0 || (unsigned)semaphoreNumber >= userSemaphores.size()) {
+        return -1;
+    }
+    userSemaphores[semaphoreNumber]->V();
+    return 0;
 }
