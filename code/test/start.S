@@ -225,6 +225,29 @@ UserThreadJoin:
 	j	$31
 	.end UserThreadJoin
 
+	.globl SemaphoreCreate
+	.ent	SemaphoreCreate
+SemaphoreCreate:
+	addiu $2,$0,SC_SemaphoreCreate
+	syscall
+	j	$31
+	.end SemaphoreCreate
+
+	.globl SemaphoreP
+	.ent	SemaphoreP
+SemaphoreP:
+	addiu $2,$0,SC_SemaphoreP
+	syscall
+	j	$31
+	.end SemaphoreP
+
+	.globl SemaphoreV
+	.ent	SemaphoreV
+SemaphoreV:
+	addiu $2,$0,SC_SemaphoreV
+	syscall
+	j	$31
+	.end SemaphoreV
 
 /* dummy function to keep gcc happy */
         .globl  __main
