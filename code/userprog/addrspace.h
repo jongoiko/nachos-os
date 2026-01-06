@@ -16,6 +16,8 @@
 #include "copyright.h"
 #include "filesys.h"
 #include "translate.h"
+#include "synch.h"
+
 
 #define UserStackSize 1024 // increase this as necessary!
 
@@ -31,12 +33,23 @@ class AddrSpace {
 
     void SaveState();    // Save/restore address space-specific
     void RestoreState(); // info on a context switch
+    int GetThreadCount(); // step 3 action 2.2
+    void wait_for_threads(); // step 3 action 2.2
+    void cond_signal(); // step 3 action 2.2
+
+    int th_counter; // step 3 action 2.2
+    Semaphore *counter_lock; // step 3 action 2.2
+    Semaphore *threads_done; // step 3 action 2.2
 
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
     // for now!
     unsigned int numPages; // Number of pages in the virtual
-    // address space
+
+    // // address space
+    // int th_counter; // step 3 action 2.2
+    // Semaphore *counter_lock; // step 3 action 2.2
+    // Semaphore *threads_done; // step 3 action 2.2
 };
 
 #endif // ADDRSPACE_H
