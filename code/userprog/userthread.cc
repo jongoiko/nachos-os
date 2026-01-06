@@ -38,12 +38,17 @@ int do_UserThreadCreate(int f, int arg) {
 
 void do_UserThreadExit(void) {
     currentThread->space->FinishThread(currentThread->threadStackID);
-    Semaphore *thSem = currentThread->space->GetThreadIDSemaphore(currentThread->threadID);
-    thSem->V();
     currentThread->Finish();
 }
 
 void do_UserThreadJoin(int threadID) {
-    Semaphore *thSem = currentThread->space->GetThreadIDSemaphore(threadID);
-    thSem->P();
+    ThreadStateInfo *thSem = currentThread->space->GetThreadIDStateInfo(threadID);
+
+    thSem->lock->P();
+    // We join and wait only if the thread is not already finished
+    if (!thSem->finished) {
+        thSem->numThreadWaiting++;
+        thSem->lock->V();
+        thSem->state->P();
+    }
 }

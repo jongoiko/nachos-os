@@ -22,6 +22,14 @@
 
 #define UserStackSize 256 // increase this as necessary!
 
+// Structure to store information about the termination of thread : used for joining
+typedef struct _ThreadStateInfo {
+  bool finished; // boolean to know whether the associated is already finished or not
+  Semaphore *state; // the actual semaphore to wait on for joining
+  int numThreadWaiting; // the number of threads that are waiting on this semaphore
+  Semaphore *lock; // Lock to atomize operations on this structure
+} ThreadStateInfo;
+
 class AddrSpace {
   public:
     AddrSpace(OpenFile *executable); // Create an address space,
@@ -40,7 +48,7 @@ class AddrSpace {
     void FinishThread(int threadStackID);
     
     int GetNewThreadID();
-    Semaphore *GetThreadIDSemaphore(int threadID);
+    ThreadStateInfo *GetThreadIDStateInfo(int threadID);
 
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
@@ -51,8 +59,9 @@ class AddrSpace {
     BitMap *userStacksBitmap; // Bitmap to keep track of which user threads are
     // currently under use
     Semaphore *userStacksBitmapLock;
-    // associate each thread to a semaphore for its termination
-    std::map<int, Semaphore*> *userThreadStates;
+    // associate each thread to a semaphore for its termination (N.B. : we can potentially put the integer 
+    // within the ThreadStateInfo struct, and use an std::vector instead)
+    std::map<int, ThreadStateInfo*> *userThreadStates;
     // counter for the thread IDs
     int currThreadID;
     // currently incrementing the counter for thread ids

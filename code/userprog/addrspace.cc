@@ -89,7 +89,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     userStacksBitmapLock = new Semaphore("user stack bitmap lock", 1);
     ASSERT(numPages <= NumPhysPages);
     // Also setup the some other variables used later for thread creations
-    userThreadStates = new std::map<int, Semaphore*>();
+    userThreadStates = new std::map<int, ThreadStateInfo*>();
     currThreadID = 0;
     currThreadIDLock = new Semaphore("thread counter lock", 1);
 
@@ -208,22 +208,34 @@ int AddrSpace::GetThreadStackIDStackTop(int threadStackID) {
 }
 
 void AddrSpace::FinishThread(int threadStackID) {
+    // Deallocate the stack
     ASSERT(threadStackID >= 0 && threadStackID < (int)maxUserThreads);
     DEBUG('a', "Deallocating user thread with ID %d\n", threadStackID);
     userStacksBitmapLock->P();
     userStacksBitmap->Clear(threadStackID);
     userStacksBitmapLock->V();
+
+    // Signal to every thread waiting on it (and future ones) that it is finished
+    ThreadStateInfo *thSem = currentThread->space->GetThreadIDStateInfo(currentThread->threadID);
+    thSem->lock->P();
+    // We post for all the threads that are waiting for this one to finish
+    for (int i = 0; i < thSem->numThreadWaiting; i++) {
+        thSem->state->V();
+    }
+    // We declare to all future thread that want to wait on this one that it is already finished
+    thSem->finished = true;
+    thSem->lock->V();
 }
 
 int AddrSpace::GetNewThreadID() {
     currThreadIDLock->P();
     int ret = currThreadID++;
-    (*userThreadStates)[ret] = new Semaphore("thread termination lock", 0);
+    (*userThreadStates)[ret] = new ThreadStateInfo{false, new Semaphore("thread termination lock", 0), 0, new Semaphore("thread info structure lock", 1)};
     currThreadIDLock->V();
     return ret;
 }
 
-Semaphore *AddrSpace::GetThreadIDSemaphore(int threadID) {
+ThreadStateInfo *AddrSpace::GetThreadIDStateInfo(int threadID) {
     ASSERT(threadID >= 0 && userThreadStates->find(threadID) != userThreadStates->end()); // Make sure that we have a valid threadID, or stop the machine otherwise
     return userThreadStates->at(threadID);
 }

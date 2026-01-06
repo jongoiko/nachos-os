@@ -3,7 +3,7 @@
 void waitFunction(void* arg){
     int* threadToWait = (int*) arg;
     UserThreadJoin(*threadToWait);
-    PutString("Hello from child thread 2! (After child thread 1)");
+    PutString("Hello from child thread 2! (After child thread 1)\n");
     UserThreadExit();
 }
 
@@ -30,5 +30,5 @@ int main() {
 
     UserThreadJoin(tId2);
 
-    PutString("Hello from parent thread, after the child 1 thread and the child 2 threadn");
+    PutString("Hello from parent thread, after the child 1 thread and the child 2 thread\n");
 } 
