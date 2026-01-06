@@ -39,7 +39,8 @@ void SynchConsole::SynchPutChar(const char ch)
 int SynchConsole::SynchGetChar()
 {
     IOReadDone->P();
-    char tmp = console->GetChar();
+    readAvail->P();
+    int tmp = console->GetChar();
     IOReadDone->V();
     return tmp;
 }
@@ -66,8 +67,8 @@ void SynchConsole::SynchGetString(char *s, int n)
     IOReadDone->P();
     int i;
     for (i = 0; i < n - 1; i++) {
-        // int ch = SynchGetChar();
-        int ch = SynchGetChar();
+        readAvail->P();
+        int ch = console->GetChar();
         if (ch == EOF) {
             break;
         }
