@@ -29,6 +29,21 @@ __start:
 	.end __start
 
 /* -------------------------------------------------------------
+ * ExecuteUserThread
+ *   This stub calls the subroutine whose address is stored in register 0, and
+ *   then executes UserThreadExit. It is the entry point of user-level threads,
+ *   and its purpose is to ensure that UserThreadExit is called even if the user
+ *   program does not do it explicitly.
+ * -------------------------------------------------------------
+ */
+	.globl ExecuteUserThread
+	.ent	ExecuteUserThread
+ExecuteUserThread:
+	jalr $2
+	jal UserThreadExit
+	.end ExecuteUserThread
+
+/* -------------------------------------------------------------
  * System call stubs:
  *	Assembly language assist to make system calls to the Nachos kernel.
  *	There is one stub per system call, that places the code for the
@@ -189,6 +204,7 @@ PutInt:
 	.ent	UserThreadCreate
 UserThreadCreate:
 	addiu $2,$0,SC_UserThreadCreate
+	addiu $6,$0,ExecuteUserThread
 	syscall
 	j	$31
 	.end UserThreadCreate

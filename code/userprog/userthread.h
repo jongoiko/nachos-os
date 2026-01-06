@@ -8,7 +8,7 @@
 #ifndef USERTHREAD_H
 #define USERTHREAD_H
 
-extern int do_UserThreadCreate(int f, int arg);
+extern int do_UserThreadCreate(int f, int arg, int executeThreadStub);
 extern void do_UserThreadExit(void);
 extern int do_UserThreadJoin(int threadID);
 

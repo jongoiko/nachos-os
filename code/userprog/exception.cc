@@ -86,7 +86,8 @@ void copyStringFromMachine(int from, char *to, unsigned size) {
 }
 
 static void ExecuteSyscall(int syscallNumber) {
-    int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5);
+    int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5),
+        arg3 = machine->ReadRegister(6);
     switch (syscallNumber) {
         case SC_Halt: {
             DEBUG('a', "Shutdown, initiated by user program.\n");
@@ -143,7 +144,7 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_UserThreadCreate: {
-            int ret = do_UserThreadCreate(arg1, arg2);
+            int ret = do_UserThreadCreate(arg1, arg2, arg3);
             machine->WriteRegister(2, ret);
             break;
         }
