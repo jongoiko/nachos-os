@@ -43,6 +43,13 @@ class AddrSpace {
 
     void SaveState();    // Save/restore address space-specific
     void RestoreState(); // info on a context switch
+    int GetThreadCount(); // step 3 action 2.2
+    void wait_for_threads(); // step 3 action 2.2
+    void cond_signal(); // step 3 action 2.2
+
+    int th_counter; // step 3 action 2.2
+    Semaphore *counter_lock; // step 3 action 2.2
+    Semaphore *threads_done; // step 3 action 2.2
 
     int GetNewThreadStackID();
     int GetThreadStackIDStackTop(int threadStackID);

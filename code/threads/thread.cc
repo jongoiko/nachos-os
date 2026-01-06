@@ -112,6 +112,10 @@ int Thread::Fork(VoidFunctionPtr func, int arg) {
     }
     threadID = thID;
 
+    this->space->counter_lock->P();
+    this->space->th_counter++;
+    this->space->counter_lock->V();
+
 #endif // USER_PROGRAM
 
     IntStatus oldLevel = interrupt->SetLevel(IntOff);
@@ -172,11 +176,20 @@ void Thread::Finish() {
     ASSERT(threadToBeDestroyed == NULL);
     // End of addition
 
+    
+    this->space->counter_lock->P();
+    this->space->th_counter--;
+    if (this->space->th_counter == 1) {
+        this->space->threads_done->V();
+    }
+    this->space->counter_lock->V();
+
+
     threadToBeDestroyed = currentThread;
     Sleep(); // invokes SWITCH
-    // not reached
-}
+    //not reached
 
+}
 //----------------------------------------------------------------------
 // Thread::Yield
 //      Relinquish the CPU if any other thread is ready to run.
@@ -203,6 +216,7 @@ void Thread::Yield() {
 
     DEBUG('t', "Yielding thread \"%s\"\n", getName());
 
+    // context switch :
     nextThread = scheduler->FindNextToRun();
     if (nextThread != NULL) {
         scheduler->ReadyToRun(this);

@@ -19,6 +19,8 @@
 #include "copyright.h"
 #include "noff.h"
 #include "system.h"
+#include "synch.h"
+
 
 #include <strings.h> /* for bzero */
 
@@ -60,6 +62,11 @@ static void SwapHeader(NoffHeader *noffH) {
 AddrSpace::AddrSpace(OpenFile *executable) {
     NoffHeader noffH;
     unsigned int i, size;
+
+    //kim : Initialize the mutex and condition variables
+    counter_lock = new Semaphore("mut_th_count", 1);
+    threads_done = new Semaphore("cond_th_count", 0);
+    th_counter = 1;
 
     executable->ReadAt((char *)&noffH, sizeof(noffH), 0);
     if ((noffH.noffMagic != NOFFMAGIC) &&
@@ -139,6 +146,8 @@ AddrSpace::~AddrSpace() {
     // LB: Missing [] for delete
     // delete pageTable;
     delete[] pageTable;
+    delete counter_lock;
+    delete threads_done;
     // End of modification
 }
 
@@ -270,4 +279,19 @@ int AddrSpace::UserSemaphoreV(int semaphoreNumber) {
     }
     userSemaphores[semaphoreNumber]->V();
     return 0;
+}
+
+int AddrSpace::GetThreadCount() {
+    return th_counter;
+}
+
+void AddrSpace::wait_for_threads() {
+    while (GetThreadCount() > 1) {
+        // Wait for all threads to finish
+        threads_done->P();
+    }
+}
+
+void AddrSpace::cond_signal() {
+    threads_done->V();
 }
