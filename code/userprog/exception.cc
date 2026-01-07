@@ -85,6 +85,18 @@ void copyStringFromMachine(int from, char *to, unsigned size) {
     }
 }
 
+static void execNewProcess(int arg) {
+    AddrSpace *space = (AddrSpace*)arg;
+    currentThread->space = space;
+    currentThread->threadStackID = space->GetNewThreadStackID();
+    space->InitRegisters();
+    space->RestoreState();
+    machine->WriteRegister(StackReg,
+        space->GetThreadStackIDStackTop(currentThread->threadStackID));
+    machine->Run();
+    ASSERT(FALSE);
+}
+
 static void ExecuteSyscall(int syscallNumber) {
     int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5),
         arg3 = machine->ReadRegister(6);
@@ -174,6 +186,21 @@ static void ExecuteSyscall(int syscallNumber) {
             machine->ReadMem(arg1, sizeof(semNumber), &semNumber);
             int ret = currentThread->space->UserSemaphoreV(semNumber);
             machine->WriteRegister(2, ret);
+            break;
+        }
+        case SC_ForkExec: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            OpenFile *executable = fileSystem->Open(buffer);
+            if (executable == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            Thread *newThread = new Thread("forked process");
+            AddrSpace *space = new AddrSpace(executable);
+            delete executable;
+            newThread->Fork(execNewProcess, (int)space);
+            machine->WriteRegister(2, 0);
             break;
         }
         default: {
