@@ -205,7 +205,7 @@ static void ExecuteSyscall(int syscallNumber) {
             newThread->Fork(execNewProcess, 0);
             currentThread->space = prevSpace;
             interrupt->SetLevel(prevIntLevel);
-            machine->WriteRegister(2, 0);
+            machine->WriteRegister(2, space->GetProcessID());
             break;
         }
         default: {
