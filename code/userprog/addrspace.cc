@@ -142,6 +142,8 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     childrenProcesses = new std::map<int, AddrSpace*>();
     childrenProcessesLock = new Semaphore("children processes lock", 1);
 
+    terminationCondVar = new Semaphore("termination condition variable", 0);
+
     // then, copy in the code and data segments into memory
     if (noffH.code.size > 0) {
         DEBUG('a', "Initializing code segment, at 0x%x, size %d\n",
@@ -335,4 +337,14 @@ void AddrSpace::AddChildProcess(AddrSpace *child) {
     childrenProcessesLock->P();
     childrenProcesses->insert({child->GetProcessID(), child});
     childrenProcessesLock->V();
+}
+
+AddrSpace *AddrSpace::GetChildProcess(int pid) {
+    AddrSpace *child = NULL;
+    childrenProcessesLock->P();
+    if (childrenProcesses->count(pid)) {
+        child = childrenProcesses->at(pid);
+    }
+    childrenProcessesLock->V();
+    return child;
 }

@@ -106,6 +106,7 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_Exit: {
+            currentThread->space->exitCode = arg1;
             if (arg1 >= 0) {
                 DEBUG('a', "Shutdown, with a positive return value: everything's alright.\n");
             } 
@@ -207,6 +208,19 @@ static void ExecuteSyscall(int syscallNumber) {
             currentThread->space = prevSpace;
             interrupt->SetLevel(prevIntLevel);
             machine->WriteRegister(2, space->GetProcessID());
+            break;
+        }
+        case SC_Join: {
+            AddrSpace *process = currentThread->space->GetChildProcess(arg1);
+            if (process == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            process->terminationCondVar->P();
+            process->terminationCondVar->V();
+            int exitCode = process->exitCode;
+            machine->WriteMem(arg2, sizeof(exitCode), exitCode);
+            machine->WriteRegister(2, 0);
             break;
         }
         default: {

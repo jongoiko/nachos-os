@@ -65,6 +65,10 @@ class AddrSpace {
     void FreePages();
     int GetProcessID();
     void AddChildProcess(AddrSpace *child);
+    AddrSpace *GetChildProcess(int pid);
+
+    Semaphore *terminationCondVar;
+    int exitCode = 0;
 
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
