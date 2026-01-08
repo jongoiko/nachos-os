@@ -223,10 +223,6 @@ void Interrupt::Idle() {
     Halt();
 }
 
-static void cleanupProcess(void) {
-    // TODO
-}
-
 //----------------------------------------------------------------------
 // Interrupt::Halt
 //      Shut down Nachos cleanly, printing out performance statistics.
@@ -238,7 +234,7 @@ void Interrupt::Halt() {
     numRunningProcesses--;
     bool lastProcess = numRunningProcesses == 0;
     numRunningProcessesLock->V();
-    cleanupProcess();
+    currentThread->space->FreePages();
     if (lastProcess) {
         printf("\nLast process: machine halting!\n\n");
         stats->Print();

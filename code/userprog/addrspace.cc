@@ -310,3 +310,11 @@ void AddrSpace::wait_for_threads() {
 void AddrSpace::cond_signal() {
     threads_done->V();
 }
+
+void AddrSpace::FreePages() {
+    for (unsigned i = 0; i < numPages; i++) {
+        if (pageTable[i].valid) {
+            frameProvider->ReleaseFrame(pageTable[i].physicalPage);
+        }
+    }
+}

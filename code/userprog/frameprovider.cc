@@ -21,6 +21,7 @@ int FrameProvider::GetEmptyFrame() {
         return -1;
     }
     bzero(&machine->mainMemory[index * PageSize], PageSize);
+    DEBUG('a', "Memory frame %d allocated\n", index);
     return index;
 }
 
@@ -35,4 +36,5 @@ void FrameProvider::ReleaseFrame(int frameNumber) {
     bitmapLock->P();
     bitmap->Clear(frameNumber);
     bitmapLock->V();
+    DEBUG('a', "Memory frame %d freed\n", frameNumber);
 }
