@@ -104,9 +104,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     // at least until we have
     // virtual memory
 
-    // We now use the remaining space in physical memory for additional user stacks.
-    const int remainingPages = NumPhysPages - numPages;
-    const int numStacks = (remainingPages * PageSize) / UserStackSize;
+    const int numStacks = 4;
     size += UserStackSize * numStacks;
     numPages = divRoundUp(size, PageSize);
     maxUserThreads = numStacks + 1;
