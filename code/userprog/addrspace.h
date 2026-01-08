@@ -63,8 +63,8 @@ class AddrSpace {
     int UserSemaphoreV(int semNumber);
 
     void FreePages();
-
     int GetProcessID();
+    void AddChildProcess(AddrSpace *child);
 
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
@@ -85,6 +85,9 @@ class AddrSpace {
     std::vector<Semaphore*> userSemaphores; // List of created user semaphores
     Semaphore *userSemaphoresLock;
     int processID;
+    // Association of PIDs to the children processes of the address space
+    std::map<int, AddrSpace*> *childrenProcesses;
+    Semaphore *childrenProcessesLock;
 };
 
 #endif // ADDRSPACE_H

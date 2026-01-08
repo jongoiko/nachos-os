@@ -201,6 +201,7 @@ static void ExecuteSyscall(int syscallNumber) {
             newThread->space = space;
             delete executable;
             IntStatus prevIntLevel = interrupt->SetLevel(IntOff);
+            currentThread->space->AddChildProcess(space);
             currentThread->space = space;
             newThread->Fork(execNewProcess, 0);
             currentThread->space = prevSpace;
