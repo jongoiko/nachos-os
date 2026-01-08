@@ -36,9 +36,12 @@ extern int ERRNO;                   // error number to check if a process finish
 #include "machine.h"
 #include "synchconsole.h"
 #include "frameprovider.h"
+#include "synch.h"
 extern Machine *machine; // user program memory and registers
 extern SynchConsole *synchConsole;
 extern FrameProvider *frameProvider;
+extern int numRunningProcesses;
+extern Semaphore *numRunningProcessesLock;
 #endif
 
 #ifdef FILESYS_NEEDED // FILESYS or FILESYS_STUB

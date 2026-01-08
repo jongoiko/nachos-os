@@ -32,6 +32,8 @@ SynchDisk *synchDisk;
 Machine *machine;   // user program memory and registers
 SynchConsole *synchConsole;
 FrameProvider *frameProvider;
+int numRunningProcesses;
+Semaphore *numRunningProcessesLock;
 #endif
 
 #ifdef NETWORK
@@ -149,6 +151,8 @@ void Initialize(int argc, char **argv) {
     machine = new Machine(debugUserProg); // this must come first
     synchConsole = new SynchConsole(NULL, NULL);
     frameProvider = new FrameProvider();
+    numRunningProcesses = 1;
+    numRunningProcessesLock = new Semaphore("num processes lock", 1);
 #endif
 
 #ifdef FILESYS
@@ -180,6 +184,7 @@ void Cleanup() {
     if (synchConsole != NULL) {
         delete synchConsole;
     }
+    delete numRunningProcessesLock;
 #endif
 
 #ifdef FILESYS_NEEDED
