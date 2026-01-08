@@ -76,9 +76,10 @@ typedef int SpaceId;
 SpaceId Exec(char *name);
 
 /* Only return once the the user program "id" has finished.
- * Return the exit status.
+ * Place the exit status in exitStatus.
+ * Return 0 on success, -1 on failure (e.g. invalid id).
  */
-int Join(SpaceId id);
+int Join(SpaceId id, int *exitStatus);
 
 /* File system operations: Create, Open, Read, Write, Close
  * These functions are patterned after UNIX -- files represent
@@ -197,7 +198,7 @@ int SemaphoreCreate(sem_t *s, int n);
 int SemaphoreP(sem_t *s);
 int SemaphoreV(sem_t *s);
 
-int ForkExec(char *s);
+SpaceId ForkExec(char *s);
 
 #endif // IN_USER_MODE
 
