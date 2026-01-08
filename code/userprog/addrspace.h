@@ -62,6 +62,8 @@ class AddrSpace {
     int UserSemaphoreP(int semNumber);
     int UserSemaphoreV(int semNumber);
 
+    void FreePages();
+
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
     // for now!

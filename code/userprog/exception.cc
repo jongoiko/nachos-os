@@ -92,6 +92,9 @@ static void execNewProcess(int arg) {
     machine->WriteRegister(StackReg,
         space->GetThreadStackIDStackTop(currentThread->threadStackID));
     currentThread->threadStackID = space->GetNewThreadStackID();
+    numRunningProcessesLock->P();
+    numRunningProcesses++;
+    numRunningProcessesLock->V();
     machine->Run();
     ASSERT(FALSE);
 }

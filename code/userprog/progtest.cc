@@ -37,6 +37,7 @@ void StartProcess(char *filename) {
     space->InitRegisters(); // set the initial register values
     space->RestoreState();  // load page table register
 
+    currentThread->threadID = space->GetNewThreadID();
     currentThread->threadStackID = space->GetNewThreadStackID();
     machine->WriteRegister(StackReg,
         space->GetThreadStackIDStackTop(currentThread->threadStackID));

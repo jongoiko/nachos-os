@@ -16,5 +16,4 @@ int main()
 {
     UserThreadCreate(f, (void *) THIS);
     f((void*) THAT);
-    while (1);
 }

@@ -84,7 +84,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     //kim : Initialize the mutex and condition variables
     counter_lock = new Semaphore("mut_th_count", 1);
     threads_done = new Semaphore("cond_th_count", 0);
-    th_counter = 1;
+    th_counter = 0;
 
     executable->ReadAt((char *)&noffH, sizeof(noffH), 0);
     if ((noffH.noffMagic != NOFFMAGIC) &&
@@ -309,4 +309,12 @@ void AddrSpace::wait_for_threads() {
 
 void AddrSpace::cond_signal() {
     threads_done->V();
+}
+
+void AddrSpace::FreePages() {
+    for (unsigned i = 0; i < numPages; i++) {
+        if (pageTable[i].valid) {
+            frameProvider->ReleaseFrame(pageTable[i].physicalPage);
+        }
+    }
 }
