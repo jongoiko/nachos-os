@@ -240,7 +240,7 @@ void Interrupt::Halt() {
     numRunningProcessesLock->V();
     cleanupProcess();
     if (lastProcess) {
-        printf("Last process: machine halting!\n\n");
+        printf("\nLast process: machine halting!\n\n");
         stats->Print();
         Cleanup();
     } else {
