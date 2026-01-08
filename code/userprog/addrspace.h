@@ -63,6 +63,7 @@ class AddrSpace {
     int UserSemaphoreV(int semNumber);
 
     void FreePages();
+    int Sbrk(unsigned int n);
 
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
@@ -82,6 +83,10 @@ class AddrSpace {
     Semaphore *currThreadIDLock;
     std::vector<Semaphore*> userSemaphores; // List of created user semaphores
     Semaphore *userSemaphoresLock;
+    // variable to keep track of the top of the allocated zone for the process (the stack)
+    unsigned int brk;
+    // currently doing the memory allocation
+    Semaphore *brkLock;
 };
 
 #endif // ADDRSPACE_H

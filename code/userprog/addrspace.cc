@@ -128,9 +128,11 @@ AddrSpace::AddrSpace(OpenFile *executable) {
         pageTable[i].use = FALSE;
         pageTable[i].dirty = FALSE;
         pageTable[i].readOnly = FALSE; // if the code segment was entirely on
-                                       // a separate page, we could set its
-                                       // pages to be read-only
+        // a separate page, we could set its
+        // pages to be read-only
     }
+    brkLock = new Semaphore("brk lock", 1);
+    brk = pageTable[numPages].virtualPage;
 
     userSemaphoresLock = new Semaphore("user semaphores lock", 1);
 
@@ -160,6 +162,7 @@ AddrSpace::~AddrSpace() {
     delete[] pageTable;
     delete counter_lock;
     delete threads_done;
+    delete brkLock;
     // End of modification
 }
 
@@ -317,4 +320,29 @@ void AddrSpace::FreePages() {
             frameProvider->ReleaseFrame(pageTable[i].physicalPage);
         }
     }
+}
+
+int AddrSpace::Sbrk(unsigned int n) {
+    brkLock->P();
+    // Compute the new number of required pages
+    int newNumPages = (brk + n) * PageSize;
+    if(newNumPages <= NumPhysPages){
+        return -1;
+        brkLock->V();
+    }
+    // Perform the allocation
+    for (unsigned int i = 0; i < n; i++) {
+        pageTable[brk + i].virtualPage = brk + i; // for now, virtual page # = phys page #
+        pageTable[brk + i].physicalPage = frameProvider->GetEmptyFrame();
+        pageTable[brk + i].valid = TRUE;
+        pageTable[brk + i].use = FALSE;
+        pageTable[brk + i].dirty = FALSE;
+        pageTable[brk + i].readOnly = FALSE; // if the code segment was entirely on
+        // a separate page, we could set its
+        // pages to be read-only
+    }
+    unsigned int prevBrk = brk;
+    brk = pageTable[brk + n].virtualPage;
+    brkLock->V();
+    return prevBrk;
 }

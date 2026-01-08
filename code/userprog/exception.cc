@@ -211,6 +211,14 @@ static void ExecuteSyscall(int syscallNumber) {
             machine->WriteRegister(2, 0);
             break;
         }
+        case SC_Sbrk: {
+            int num;
+            machine->ReadMem(arg1, sizeof(num), &num); // N.B. We are not sure if the user really passed an unsigned integer here
+                                                        // , so we may have weird results.
+            int ret = currentThread->space->Sbrk((unsigned int)num);
+            machine->WriteRegister(2, ret);
+            break;
+        }
         default: {
             printf("Unexpected user mode syscall %d\n", syscallNumber);
             ASSERT(FALSE);

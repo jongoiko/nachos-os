@@ -43,6 +43,7 @@
 #define SC_SemaphoreP 22
 #define SC_SemaphoreV 23
 #define SC_ForkExec 24
+#define SC_Sbrk 25
 
 #ifdef IN_USER_MODE
 
@@ -198,6 +199,11 @@ int SemaphoreP(sem_t *s);
 int SemaphoreV(sem_t *s);
 
 int ForkExec(char *s);
+
+/**
+ * Allocate n new frames of physical memory for the current process running
+ */
+int Sbrk(int n);
 
 #endif // IN_USER_MODE
 
