@@ -64,6 +64,8 @@ class AddrSpace {
 
     void FreePages();
 
+    int GetProcessID();
+
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
     // for now!
@@ -82,6 +84,7 @@ class AddrSpace {
     Semaphore *currThreadIDLock;
     std::vector<Semaphore*> userSemaphores; // List of created user semaphores
     Semaphore *userSemaphoresLock;
+    int processID;
 };
 
 #endif // ADDRSPACE_H

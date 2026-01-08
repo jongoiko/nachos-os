@@ -116,6 +116,11 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     currThreadID = 0;
     currThreadIDLock = new Semaphore("thread counter lock", 1);
 
+    numRunningProcessesLock->P();
+    processID = numCreatedProcesses;
+    numRunningProcesses++;
+    numCreatedProcesses++;
+    numRunningProcessesLock->V();
 
     DEBUG('a', "Initializing address space, num pages %d, size %d, %d user "
         "stacks\n", numPages, size, maxUserThreads);
@@ -317,4 +322,8 @@ void AddrSpace::FreePages() {
             frameProvider->ReleaseFrame(pageTable[i].physicalPage);
         }
     }
+}
+
+int AddrSpace::GetProcessID() {
+    return processID;
 }
