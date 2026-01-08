@@ -86,13 +86,12 @@ void copyStringFromMachine(int from, char *to, unsigned size) {
 }
 
 static void execNewProcess(int arg) {
-    AddrSpace *space = (AddrSpace*)arg;
-    currentThread->space = space;
-    currentThread->threadStackID = space->GetNewThreadStackID();
+    AddrSpace *space = currentThread->space;
     space->InitRegisters();
     space->RestoreState();
     machine->WriteRegister(StackReg,
         space->GetThreadStackIDStackTop(currentThread->threadStackID));
+    currentThread->threadStackID = space->GetNewThreadStackID();
     machine->Run();
     ASSERT(FALSE);
 }
@@ -197,9 +196,15 @@ static void ExecuteSyscall(int syscallNumber) {
                 break;
             }
             Thread *newThread = new Thread("forked process");
-            AddrSpace *space = new AddrSpace(executable);
+            AddrSpace *space = new AddrSpace(executable),
+                *prevSpace = currentThread->space;
+            newThread->space = space;
             delete executable;
-            newThread->Fork(execNewProcess, (int)space);
+            IntStatus prevIntLevel = interrupt->SetLevel(IntOff);
+            currentThread->space = space;
+            newThread->Fork(execNewProcess, 0);
+            currentThread->space = prevSpace;
+            interrupt->SetLevel(prevIntLevel);
             machine->WriteRegister(2, 0);
             break;
         }
