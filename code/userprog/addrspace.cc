@@ -44,6 +44,24 @@ static void SwapHeader(NoffHeader *noffH) {
     noffH->uninitData.inFileAddr = WordToHost(noffH->uninitData.inFileAddr);
 }
 
+static void ReadAtVirtual(OpenFile *executable, int virtualaddr, int numBytes,
+        int position, TranslationEntry *pageTable, unsigned numPages) {
+    char buffer[numBytes];
+    executable->ReadAt(buffer, numBytes, position);
+    // The following is a "hack" to make WriteMem use pageTable for virtual
+    // address translation: we write the page table to the machine, we do the
+    // write, and finally restore the original page table.
+    TranslationEntry *prevPageTable = machine->pageTable;
+    int prevPageTableSize = machine->pageTableSize;
+    machine->pageTable = pageTable;
+    machine->pageTableSize = numPages;
+    for (int i = 0; i < numBytes; i++) {
+        machine->WriteMem(virtualaddr + i, 1, buffer[i]);
+    }
+    machine->pageTable = prevPageTable;
+    machine->pageTableSize = prevPageTableSize;
+}
+
 //----------------------------------------------------------------------
 // AddrSpace::AddrSpace
 //      Create an address space to run a user program.
@@ -86,9 +104,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     // at least until we have
     // virtual memory
 
-    // We now use the remaining space in physical memory for additional user stacks.
-    const int remainingPages = NumPhysPages - numPages;
-    const int numStacks = (remainingPages * PageSize) / UserStackSize;
+    const int numStacks = 4;
     size += UserStackSize * numStacks;
     numPages = divRoundUp(size, PageSize);
     maxUserThreads = numStacks + 1;
@@ -107,7 +123,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     pageTable = new TranslationEntry[numPages];
     for (i = 0; i < numPages; i++) {
         pageTable[i].virtualPage = i; // for now, virtual page # = phys page #
-        pageTable[i].physicalPage = i;
+        pageTable[i].physicalPage = frameProvider->GetEmptyFrame();
         pageTable[i].valid = TRUE;
         pageTable[i].use = FALSE;
         pageTable[i].dirty = FALSE;
@@ -118,22 +134,18 @@ AddrSpace::AddrSpace(OpenFile *executable) {
 
     userSemaphoresLock = new Semaphore("user semaphores lock", 1);
 
-    // zero out the entire address space, to zero the unitialized data segment
-    // and the stack segment
-    bzero(machine->mainMemory, size);
-
     // then, copy in the code and data segments into memory
     if (noffH.code.size > 0) {
         DEBUG('a', "Initializing code segment, at 0x%x, size %d\n",
               noffH.code.virtualAddr, noffH.code.size);
-        executable->ReadAt(&(machine->mainMemory[noffH.code.virtualAddr]),
-                           noffH.code.size, noffH.code.inFileAddr);
+        ReadAtVirtual(executable, noffH.code.virtualAddr, noffH.code.size,
+            noffH.code.inFileAddr, pageTable, numPages);
     }
     if (noffH.initData.size > 0) {
         DEBUG('a', "Initializing data segment, at 0x%x, size %d\n",
               noffH.initData.virtualAddr, noffH.initData.size);
-        executable->ReadAt(&(machine->mainMemory[noffH.initData.virtualAddr]),
-                           noffH.initData.size, noffH.initData.inFileAddr);
+        ReadAtVirtual(executable, noffH.initData.virtualAddr, noffH.initData.size,
+            noffH.initData.inFileAddr, pageTable, numPages);
     }
 }
 
@@ -189,7 +201,10 @@ void AddrSpace::InitRegisters() {
 //      For now, nothing!
 //----------------------------------------------------------------------
 
-void AddrSpace::SaveState() {}
+void AddrSpace::SaveState() {
+    pageTable = machine->pageTable;
+    numPages = machine->pageTableSize;
+}
 
 //----------------------------------------------------------------------
 // AddrSpace::RestoreState

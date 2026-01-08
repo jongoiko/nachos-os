@@ -249,6 +249,14 @@ SemaphoreV:
 	j	$31
 	.end SemaphoreV
 
+	.globl ForkExec
+	.ent	ForkExec
+ForkExec:
+	addiu $2,$0,SC_ForkExec
+	syscall
+	j	$31
+	.end ForkExec
+
 /* dummy function to keep gcc happy */
         .globl  __main
         .ent    __main

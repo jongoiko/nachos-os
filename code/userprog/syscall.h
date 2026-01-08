@@ -42,6 +42,7 @@
 #define SC_SemaphoreCreate 21
 #define SC_SemaphoreP 22
 #define SC_SemaphoreV 23
+#define SC_ForkExec 24
 
 #ifdef IN_USER_MODE
 
@@ -195,6 +196,8 @@ typedef int sem_t;
 int SemaphoreCreate(sem_t *s, int n);
 int SemaphoreP(sem_t *s);
 int SemaphoreV(sem_t *s);
+
+int ForkExec(char *s);
 
 #endif // IN_USER_MODE
 

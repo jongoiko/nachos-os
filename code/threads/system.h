@@ -35,8 +35,10 @@ extern int ERRNO;                   // error number to check if a process finish
 #ifdef USER_PROGRAM
 #include "machine.h"
 #include "synchconsole.h"
+#include "frameprovider.h"
 extern Machine *machine; // user program memory and registers
 extern SynchConsole *synchConsole;
+extern FrameProvider *frameProvider;
 #endif
 
 #ifdef FILESYS_NEEDED // FILESYS or FILESYS_STUB
