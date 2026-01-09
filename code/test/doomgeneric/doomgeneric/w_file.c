@@ -16,7 +16,7 @@
 //	WAD I/O functions.
 //
 
-#include <stdio.h>
+#include "stdio.h"
 
 #include "config.h"
 
