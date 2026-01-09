@@ -132,7 +132,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
         // pages to be read-only
     }
     brkLock = new Semaphore("brk lock", 1);
-    brk = pageTable[numPages].virtualPage;
+    brk = pageTable[numPages - 1].virtualPage;
 
     userSemaphoresLock = new Semaphore("user semaphores lock", 1);
 
@@ -325,23 +325,27 @@ void AddrSpace::FreePages() {
 int AddrSpace::Sbrk(unsigned int n) {
     brkLock->P();
     // Compute the new number of required pages
-    int newNumPages = (brk + n) * PageSize;
-    if(newNumPages <= NumPhysPages){
+    unsigned int newNumPages = (brk + 1) + n;
+    if(newNumPages > NumPhysPages){
         return -1;
+        DEBUG('a', "Trying to allocate %d pages, which is bigger than the number of physical pages: %d\n");
         brkLock->V();
     }
     // Fill the new page tables with the previous table entries
     TranslationEntry *newPageTable = new TranslationEntry[newNumPages];
-    for (unsigned int i = 0; i < brk; i++) {
-        newPageTable[i].virtualPage = brk + i;
-        newPageTable[i].physicalPage = frameProvider->GetEmptyFrame();
-        newPageTable[i].valid = TRUE;
-        newPageTable[i].use = FALSE;
-        newPageTable[i].dirty = FALSE;
-        newPageTable[i].readOnly = FALSE;
+    for (unsigned int i = 0; i <= brk; i++) {
+        newPageTable[i].virtualPage = pageTable[i].virtualPage;
+        newPageTable[i].physicalPage = pageTable[i].physicalPage;
+        newPageTable[i].valid = pageTable[i].valid;
+        newPageTable[i].use = pageTable[i].use;
+        newPageTable[i].dirty = pageTable[i].dirty;
+        newPageTable[i].readOnly = pageTable[i].readOnly;
     }
+    // Update the addrspace and the machine
     delete[] pageTable;
     pageTable = newPageTable;
+    numPages = newNumPages;
+    RestoreState();
     // Perform the allocation of the new pages
     for (unsigned int i = 1; i <= n; i++) {
         pageTable[brk + i].virtualPage = brk + i;
@@ -351,8 +355,8 @@ int AddrSpace::Sbrk(unsigned int n) {
         pageTable[brk + i].dirty = FALSE;
         pageTable[brk + i].readOnly = FALSE;
     }
-    unsigned int prevBrk = brk;
-    brk = pageTable[brk + n].virtualPage;
+    int startAddress = (brk + 1) * PageSize;
+    brk = pageTable[newNumPages - 1].virtualPage;
     brkLock->V();
-    return prevBrk;
+    return startAddress;
 }
