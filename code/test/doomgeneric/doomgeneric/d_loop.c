@@ -16,7 +16,7 @@
 //     Main loop code.
 //
 
-#include <stdlib.h>
+#include "stdlib.h"
 #include "string.h"
 
 #include "doomfeatures.h"

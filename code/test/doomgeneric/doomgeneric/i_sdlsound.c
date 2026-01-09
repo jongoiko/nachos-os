@@ -20,10 +20,10 @@
 #include "config.h"
 
 #include "stdio.h"
-#include <stdlib.h>
+#include "stdlib.h"
 #include "string.h"
 #include <assert.h>
-#include <ctype.h>
+#include "ctype.h"
 #include <SDL.h>
 #include <SDL_mixer.h>
 
