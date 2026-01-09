@@ -235,6 +235,7 @@ void Interrupt::Halt() {
     bool lastProcess = numRunningProcesses == 0;
     numRunningProcessesLock->V();
     currentThread->space->FreePages();
+    currentThread->space->terminationCondVar->V();
     if (lastProcess) {
         printf("\nLast process: machine halting!\n\n");
         stats->Print();

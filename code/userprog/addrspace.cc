@@ -116,6 +116,11 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     currThreadID = 0;
     currThreadIDLock = new Semaphore("thread counter lock", 1);
 
+    numRunningProcessesLock->P();
+    processID = numCreatedProcesses;
+    numRunningProcesses++;
+    numCreatedProcesses++;
+    numRunningProcessesLock->V();
 
     DEBUG('a', "Initializing address space, num pages %d, size %d, %d user "
         "stacks\n", numPages, size, maxUserThreads);
@@ -133,6 +138,11 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     }
 
     userSemaphoresLock = new Semaphore("user semaphores lock", 1);
+
+    childrenProcesses = new std::map<int, AddrSpace*>();
+    childrenProcessesLock = new Semaphore("children processes lock", 1);
+
+    terminationCondVar = new Semaphore("termination condition variable", 0);
 
     // then, copy in the code and data segments into memory
     if (noffH.code.size > 0) {
@@ -317,4 +327,24 @@ void AddrSpace::FreePages() {
             frameProvider->ReleaseFrame(pageTable[i].physicalPage);
         }
     }
+}
+
+int AddrSpace::GetProcessID() {
+    return processID;
+}
+
+void AddrSpace::AddChildProcess(AddrSpace *child) {
+    childrenProcessesLock->P();
+    childrenProcesses->insert({child->GetProcessID(), child});
+    childrenProcessesLock->V();
+}
+
+AddrSpace *AddrSpace::GetChildProcess(int pid) {
+    AddrSpace *child = NULL;
+    childrenProcessesLock->P();
+    if (childrenProcesses->count(pid)) {
+        child = childrenProcesses->at(pid);
+    }
+    childrenProcessesLock->V();
+    return child;
 }

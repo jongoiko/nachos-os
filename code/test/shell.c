@@ -25,7 +25,8 @@ int main() {
 
         if (i > 0) {
             newProc = Exec(buffer);
-            Join(newProc);
+            int status;
+            Join(newProc, &status);
         }
     }
 }
