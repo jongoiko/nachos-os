@@ -70,6 +70,8 @@ class AddrSpace {
     Semaphore *terminationCondVar;
     int exitCode = 0;
 
+    int Sbrk(unsigned int n);
+
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
     // for now!
@@ -92,6 +94,10 @@ class AddrSpace {
     // Association of PIDs to the children processes of the address space
     std::map<int, AddrSpace*> *childrenProcesses;
     Semaphore *childrenProcessesLock;
+    // variable to keep track of the top of the allocated zone for the process (the stack)
+    unsigned int brk;
+    // currently doing the memory allocation
+    Semaphore *brkLock;
 };
 
 #endif // ADDRSPACE_H
