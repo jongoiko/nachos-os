@@ -204,7 +204,7 @@ SpaceId ForkExec(char *s);
 /**
  * Allocate n new frames of physical memory for the current process running
  */
-int Sbrk(int n);
+void *Sbrk(int n);
 
 #endif // IN_USER_MODE
 
