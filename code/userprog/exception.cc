@@ -212,10 +212,8 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_Sbrk: {
-            int num;
-            machine->ReadMem(arg1, sizeof(num), &num); // N.B. We are not sure if the user really passed an unsigned integer here
-                                                        // , so we may have weird results.
-            int ret = currentThread->space->Sbrk((unsigned int)num);
+            int ret = currentThread->space->Sbrk((unsigned int)arg1); // N.B. We are not sure if the user really passed an unsigned integer here
+                                                                      // , so we may have weird results.
             machine->WriteRegister(2, ret);
             break;
         }

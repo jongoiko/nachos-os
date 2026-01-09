@@ -330,16 +330,26 @@ int AddrSpace::Sbrk(unsigned int n) {
         return -1;
         brkLock->V();
     }
-    // Perform the allocation
-    for (unsigned int i = 0; i < n; i++) {
-        pageTable[brk + i].virtualPage = brk + i; // for now, virtual page # = phys page #
+    // Fill the new page tables with the previous table entries
+    TranslationEntry *newPageTable = new TranslationEntry[newNumPages];
+    for (unsigned int i = 0; i < brk; i++) {
+        newPageTable[i].virtualPage = brk + i;
+        newPageTable[i].physicalPage = frameProvider->GetEmptyFrame();
+        newPageTable[i].valid = TRUE;
+        newPageTable[i].use = FALSE;
+        newPageTable[i].dirty = FALSE;
+        newPageTable[i].readOnly = FALSE;
+    }
+    delete[] pageTable;
+    pageTable = newPageTable;
+    // Perform the allocation of the new pages
+    for (unsigned int i = 1; i <= n; i++) {
+        pageTable[brk + i].virtualPage = brk + i;
         pageTable[brk + i].physicalPage = frameProvider->GetEmptyFrame();
         pageTable[brk + i].valid = TRUE;
         pageTable[brk + i].use = FALSE;
         pageTable[brk + i].dirty = FALSE;
-        pageTable[brk + i].readOnly = FALSE; // if the code segment was entirely on
-        // a separate page, we could set its
-        // pages to be read-only
+        pageTable[brk + i].readOnly = FALSE;
     }
     unsigned int prevBrk = brk;
     brk = pageTable[brk + n].virtualPage;
