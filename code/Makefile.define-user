@@ -17,7 +17,7 @@
 # Note that files declared into USERPROG_LIBS do not need to be
 # redeclared here
 # All other C files will be compiled as a userspace nachos program
-USERPROG_NOPROGRAM=
+USERPROG_NOPROGRAM=$(shell ls ../test/doomgeneric/*)
 
 # source files that must be included in all userspace nachos program
 # Note: as for USERPROG_NOPROGRAM, they won't be compiled into a
@@ -37,7 +37,7 @@ USERPROG_LIBS=start.S libgcc.c
 # start.S of course)
 # USERPROG_NOPROGRAM    = bigtest_extra.c
 # USERPROG_LIBS         = start.S libgcc.c nachos-libc.c
-# bigtest_EXTRA_SOURCES = bigtest_extra.c
+doomgeneric_nachos_EXTRA_SOURCES = $(shell ls ../test/doomgeneric/doomgeneric/*.c) libgcc.c
 
 
 ###########################################################################
