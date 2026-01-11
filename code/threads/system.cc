@@ -33,6 +33,7 @@ Machine *machine;   // user program memory and registers
 SynchConsole *synchConsole;
 FrameProvider *frameProvider;
 int numRunningProcesses;
+int numCreatedProcesses;
 Semaphore *numRunningProcessesLock;
 #endif
 
@@ -151,7 +152,8 @@ void Initialize(int argc, char **argv) {
     machine = new Machine(debugUserProg); // this must come first
     synchConsole = new SynchConsole(NULL, NULL);
     frameProvider = new FrameProvider();
-    numRunningProcesses = 1;
+    numRunningProcesses = 0;
+    numCreatedProcesses = 0;
     numRunningProcessesLock = new Semaphore("num processes lock", 1);
 #endif
 

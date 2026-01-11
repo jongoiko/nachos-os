@@ -17,7 +17,7 @@
 # Note that files declared into USERPROG_LIBS do not need to be
 # redeclared here
 # All other C files will be compiled as a userspace nachos program
-USERPROG_NOPROGRAM=$(shell ls ../test/doomgeneric/*)
+USERPROG_NOPROGRAM=liballoc $(shell ls ../test/doomgeneric/*)
 
 # source files that must be included in all userspace nachos program
 # Note: as for USERPROG_NOPROGRAM, they won't be compiled into a
@@ -25,7 +25,7 @@ USERPROG_NOPROGRAM=$(shell ls ../test/doomgeneric/*)
 # IMPORTANT: the 4 original user programs (halt, ...) cannot have extra
 #  sources and will always be linked only with start.S (USERPROG_LIBS
 #  and ..._EXTRA_SOURCES are ignored for them)
-USERPROG_LIBS=start.S libgcc.c
+USERPROG_LIBS=start.S libgcc.c liballoc.c
 
 # each program 'p' can specify extra sources in 'p'_EXTRA_SOURCES
 # => declare here program sources to add in addition to
@@ -83,8 +83,6 @@ USER_FLAVORS=step4
 # to the personal flavors
 # USER_FLAVORS=step2 step5 mynetwork final
 
-$(eval $(call define-flavor,step2,userprog filesys-stub,synchconsole.cc))
-$(eval $(call define-flavor,step3,userprog filesys-stub,synchconsole.cc userthread.cc))
 $(eval $(call define-flavor,step4,userprog filesys-stub,\
     synchconsole.cc userthread.cc frameprovider.cc))
 # $(eval $(call define-flavor,step5,userprog filesys,\

@@ -41,6 +41,7 @@ extern Machine *machine; // user program memory and registers
 extern SynchConsole *synchConsole;
 extern FrameProvider *frameProvider;
 extern int numRunningProcesses;
+extern int numCreatedProcesses;
 extern Semaphore *numRunningProcessesLock;
 #endif
 

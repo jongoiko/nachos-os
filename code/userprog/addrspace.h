@@ -63,6 +63,14 @@ class AddrSpace {
     int UserSemaphoreV(int semNumber);
 
     void FreePages();
+    int GetProcessID();
+    void AddChildProcess(AddrSpace *child);
+    AddrSpace *GetChildProcess(int pid);
+
+    Semaphore *terminationCondVar;
+    int exitCode = 0;
+
+    int Sbrk(unsigned int n);
 
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
@@ -82,6 +90,14 @@ class AddrSpace {
     Semaphore *currThreadIDLock;
     std::vector<Semaphore*> userSemaphores; // List of created user semaphores
     Semaphore *userSemaphoresLock;
+    int processID;
+    // Association of PIDs to the children processes of the address space
+    std::map<int, AddrSpace*> *childrenProcesses;
+    Semaphore *childrenProcessesLock;
+    // variable to keep track of the top of the allocated zone for the process (the stack)
+    unsigned int brk;
+    // currently doing the memory allocation
+    Semaphore *brkLock;
 };
 
 #endif // ADDRSPACE_H

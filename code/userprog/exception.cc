@@ -92,9 +92,6 @@ static void execNewProcess(int arg) {
     machine->WriteRegister(StackReg,
         space->GetThreadStackIDStackTop(currentThread->threadStackID));
     currentThread->threadStackID = space->GetNewThreadStackID();
-    numRunningProcessesLock->P();
-    numRunningProcesses++;
-    numRunningProcessesLock->V();
     machine->Run();
     ASSERT(FALSE);
 }
@@ -109,6 +106,7 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
         case SC_Exit: {
+            currentThread->space->exitCode = arg1;
             if (arg1 >= 0) {
                 DEBUG('a', "Shutdown, with a positive return value: everything's alright.\n");
             } 
@@ -204,11 +202,31 @@ static void ExecuteSyscall(int syscallNumber) {
             newThread->space = space;
             delete executable;
             IntStatus prevIntLevel = interrupt->SetLevel(IntOff);
+            currentThread->space->AddChildProcess(space);
             currentThread->space = space;
             newThread->Fork(execNewProcess, 0);
             currentThread->space = prevSpace;
             interrupt->SetLevel(prevIntLevel);
+            machine->WriteRegister(2, space->GetProcessID());
+            break;
+        }
+        case SC_Join: {
+            AddrSpace *process = currentThread->space->GetChildProcess(arg1);
+            if (process == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            process->terminationCondVar->P();
+            process->terminationCondVar->V();
+            int exitCode = process->exitCode;
+            machine->WriteMem(arg2, sizeof(exitCode), exitCode);
             machine->WriteRegister(2, 0);
+            break;
+        }
+        case SC_Sbrk: {
+            int ret = currentThread->space->Sbrk((unsigned int)arg1); // N.B. We are not sure if the user really passed an unsigned integer here
+                                                                      // , so we may have weird results.
+            machine->WriteRegister(2, ret);
             break;
         }
         default: {

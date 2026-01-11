@@ -43,6 +43,7 @@
 #define SC_SemaphoreP 22
 #define SC_SemaphoreV 23
 #define SC_ForkExec 24
+#define SC_Sbrk 25
 
 #ifdef IN_USER_MODE
 
@@ -76,9 +77,10 @@ typedef int SpaceId;
 SpaceId Exec(char *name);
 
 /* Only return once the the user program "id" has finished.
- * Return the exit status.
+ * Place the exit status in exitStatus.
+ * Return 0 on success, -1 on failure (e.g. invalid id).
  */
-int Join(SpaceId id);
+int Join(SpaceId id, int *exitStatus);
 
 /* File system operations: Create, Open, Read, Write, Close
  * These functions are patterned after UNIX -- files represent
@@ -197,7 +199,12 @@ int SemaphoreCreate(sem_t *s, int n);
 int SemaphoreP(sem_t *s);
 int SemaphoreV(sem_t *s);
 
-int ForkExec(char *s);
+SpaceId ForkExec(char *s);
+
+/**
+ * Allocate n new frames of physical memory for the current process running
+ */
+void *Sbrk(int n);
 
 #endif // IN_USER_MODE
 
