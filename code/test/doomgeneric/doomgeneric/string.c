@@ -1,0 +1,71 @@
+#include "string.h"
+#include "stdlib.h"
+
+size_t strlen(const char *str) {
+  const char *s;
+  for (s = str; *s; ++s)
+    ;
+  return (s - str);
+}
+
+// Source - https://stackoverflow.com/a
+// Posted by Enno, modified by community. See post 'Timeline' for change history
+// Retrieved 2026-01-11, License - CC BY-SA 4.0
+char *strdup(const char *s) {
+  char *str;
+  size_t size = strlen(s) + 1;
+
+  str = malloc(size);
+  if (str) {
+    memcpy(str, s, size);
+  }
+  return str;
+}
+
+// https://github.com/gcc-mirror/gcc/blob/master/libiberty/strrchr.c
+char *strrchr(const char *s, int c) {
+  char *rtnval = 0;
+  do {
+    if (*s == c)
+      rtnval = (char *)s;
+  } while (*s++);
+  return (rtnval);
+}
+
+// Source - https://stackoverflow.com/a
+// Posted by Gianluca Ghettini, modified by community. See post 'Timeline' for
+// change history Retrieved 2026-01-11, License - CC BY-SA 4.0
+int strcmp(const char *s1, const char *s2) {
+  while (*s1 && (*s1 == *s2)) {
+    s1++;
+    s2++;
+  }
+  return *(const unsigned char *)s1 - *(const unsigned char *)s2;
+}
+
+static char tolower(char c) {
+  if (c >= 'A' && c <= 'Z') {
+    return c - 'A' + 'a';
+  }
+  return c;
+}
+
+int strcasecmp(const char *s1, const char *s2) {
+  while (*s1 && (tolower(*s1) == tolower(*s2))) {
+    s1++;
+    s2++;
+  }
+  return tolower(*(const unsigned char *)s1) -
+         tolower(*(const unsigned char *)s2);
+}
+
+int strncasecmp(const char *s1, const char *s2, size_t n) {
+  size_t i = 0;
+  while (*s1 && (tolower(*s1) == tolower(*s2)) && i < n) {
+    s1++;
+    s2++;
+    i++;
+  }
+  return tolower(*(const unsigned char *)s1) -
+         tolower(*(const unsigned char *)s2);
+}
