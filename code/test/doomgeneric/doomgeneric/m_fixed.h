@@ -20,7 +20,8 @@
 #ifndef __M_FIXED__
 #define __M_FIXED__
 
-
+typedef unsigned long uint64_t;
+typedef long int64_t;
 
 
 //

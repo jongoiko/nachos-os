@@ -192,7 +192,7 @@ T_MovePlane
 	break;
 		
     }
-    return ok;
+    return OK;
 }
 
 
@@ -450,7 +450,7 @@ EV_BuildStairs
     int			i;
     int			newsecnum;
     int			texture;
-    int			ok;
+    int			Ok;
     int			rtn;
     
     sector_t*		sec;
@@ -501,7 +501,7 @@ EV_BuildStairs
 	// 2.	Other side is the next sector to raise
 	do
 	{
-	    ok = 0;
+	    Ok = 0;
 	    for (i = 0;i < sec->linecount;i++)
 	    {
 		if ( !((sec->lines[i])->flags & ML_TWOSIDED) )
@@ -536,10 +536,10 @@ EV_BuildStairs
 		floor->sector = sec;
 		floor->speed = speed;
 		floor->floordestheight = height;
-		ok = 1;
+		Ok = 1;
 		break;
 	    }
-	} while(ok);
+	} while(Ok);
     }
     return rtn;
 }

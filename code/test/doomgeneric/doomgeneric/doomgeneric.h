@@ -2,7 +2,7 @@
 #define DOOM_GENERIC
 
 #include "stdlib.h"
-#include <stdint.h>
+#include "doomtype.h"
 
 #ifndef DOOMGENERIC_RESX
 #define DOOMGENERIC_RESX 640

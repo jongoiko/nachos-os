@@ -19,7 +19,7 @@
 
 
 
-#include <math.h>
+#include "math.h"
 
 #include "z_zone.h"
 
@@ -176,7 +176,7 @@ void P_LoadSegs (int lump)
     mapseg_t*		ml;
     seg_t*		li;
     line_t*		ldef;
-    int			linedef;
+    int			line_def;
     int			side;
     int                 sidenum;
 	
@@ -194,8 +194,8 @@ void P_LoadSegs (int lump)
 
 	li->angle = (SHORT(ml->angle))<<16;
 	li->offset = (SHORT(ml->offset))<<16;
-	linedef = SHORT(ml->linedef);
-	ldef = &lines[linedef];
+	line_def = SHORT(ml->linedef);
+	ldef = &lines[line_def];
 	li->linedef = ldef;
 	side = SHORT(ml->side);
 	li->sidedef = &sides[ldef->sidenum[side]];
@@ -691,7 +691,7 @@ static void PadRejectArray(byte *array, unsigned int len)
 
     if (len > sizeof(rejectpad))
     {
-        fprintf(stderr, "PadRejectArray: REJECT lump too short to pad! (%i > %i)\n",
+        printf("PadRejectArray: REJECT lump too short to pad! (%i > %i)\n",
                         len, (int) sizeof(rejectpad));
 
         // Pad remaining space with 0 (or 0xff, if specified on command line).

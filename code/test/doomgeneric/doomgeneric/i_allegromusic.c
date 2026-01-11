@@ -113,7 +113,7 @@ static void I_Allegro_PlaySong(void *handle, boolean looping)
 
 	retval = play_midi(current_track_music, looping);
 	if (retval < 0) {
-		fprintf(stderr, "Error playing midi: %d \"%s\"\n", retval, allegro_error);
+		printf("Error playing midi: %d \"%s\"\n", retval, allegro_error);
 	}
 }
 
@@ -239,7 +239,7 @@ static void *I_Allegro_RegisterSong(void *data, int len)
 	if (music == NULL)
 	{
 		// Failed to load
-		fprintf(stderr, "Error loading midi: %s\n", allegro_error);
+		printf("Error loading midi: %s\n", allegro_error);
 	}
 
 	// Remove the temporary MIDI file;

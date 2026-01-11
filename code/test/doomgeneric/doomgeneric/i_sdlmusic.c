@@ -645,7 +645,7 @@ static boolean ReadSubstituteConfig(char *filename)
 
         if (error != NULL)
         {
-            fprintf(stderr, "%s:%i: Error: %s\n", filename, linenum, error);
+            printf("%s:%i: Error: %s\n", filename, linenum, error);
         }
 
         ++linenum;
@@ -930,11 +930,11 @@ static boolean I_SDL_InitMusic(void)
     {
         if (SDL_Init(SDL_INIT_AUDIO) < 0)
         {
-            fprintf(stderr, "Unable to set up sound.\n");
+            printf("Unable to set up sound.\n");
         }
         else if (Mix_OpenAudio(snd_samplerate, AUDIO_S16SYS, 2, 1024) < 0)
         {
-            fprintf(stderr, "Error initializing SDL_mixer: %s\n",
+            printf("Error initializing SDL_mixer: %s\n",
                     Mix_GetError());
             SDL_QuitSubSystem(SDL_INIT_AUDIO);
         }
@@ -1153,7 +1153,7 @@ static void *I_SDL_RegisterSong(void *data, int len)
         {
             // Fall through and play MIDI normally, but print an error
             // message.
-            fprintf(stderr, "Failed to load substitute music file: %s: %s\n",
+            printf("Failed to load substitute music file: %s: %s\n",
                     filename, Mix_GetError());
         }
         else
@@ -1192,7 +1192,7 @@ static void *I_SDL_RegisterSong(void *data, int len)
     {
         // Failed to load
 
-        fprintf(stderr, "Error loading midi: %s\n", Mix_GetError());
+        printf("Error loading midi: %s\n", Mix_GetError());
     }
 
     // Remove the temporary MIDI file; however, when using an external

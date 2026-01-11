@@ -720,7 +720,7 @@ int main(int argc, char *argv[])
 
     if (mus2mid(src, dst))
     {
-        fprintf(stderr, "mus2mid() failed\n");
+        printf("mus2mid() failed\n");
         exit(-1);
     }
 

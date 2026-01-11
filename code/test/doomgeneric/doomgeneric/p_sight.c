@@ -135,8 +135,8 @@ boolean P_CrossSubsector (int num)
     subsector_t*	sub;
     sector_t*		front;
     sector_t*		back;
-    fixed_t		opentop;
-    fixed_t		openbottom;
+    fixed_t		open_top;
+    fixed_t		open_bottom;
     divline_t		divl;
     vertex_t*		v1;
     vertex_t*		v2;
@@ -211,32 +211,32 @@ boolean P_CrossSubsector (int num)
 	// possible occluder
 	// because of ceiling height differences
 	if (front->ceilingheight < back->ceilingheight)
-	    opentop = front->ceilingheight;
+	    open_top = front->ceilingheight;
 	else
-	    opentop = back->ceilingheight;
+	    open_top = back->ceilingheight;
 
 	// because of ceiling height differences
 	if (front->floorheight > back->floorheight)
-	    openbottom = front->floorheight;
+	    open_bottom = front->floorheight;
 	else
-	    openbottom = back->floorheight;
+	    open_bottom = back->floorheight;
 		
 	// quick test for totally closed doors
-	if (openbottom >= opentop)	
+	if (open_bottom >= open_top)	
 	    return false;		// stop
 	
 	frac = P_InterceptVector2 (&strace, &divl);
 		
 	if (front->floorheight != back->floorheight)
 	{
-	    slope = FixedDiv (openbottom - sightzstart , frac);
+	    slope = FixedDiv (open_bottom - sightzstart , frac);
 	    if (slope > bottomslope)
 		bottomslope = slope;
 	}
 		
 	if (front->ceilingheight != back->ceilingheight)
 	{
-	    slope = FixedDiv (opentop - sightzstart , frac);
+	    slope = FixedDiv (open_top - sightzstart , frac);
 	    if (slope < topslope)
 		topslope = slope;
 	}

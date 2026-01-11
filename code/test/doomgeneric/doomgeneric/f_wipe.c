@@ -230,7 +230,7 @@ wipe_exitMelt
 int
 wipe_StartScreen
 ( int	x,
-  int	y,
+  int	yy,
   int	width,
   int	height )
 {
@@ -242,13 +242,13 @@ wipe_StartScreen
 int
 wipe_EndScreen
 ( int	x,
-  int	y,
+  int	yy,
   int	width,
   int	height )
 {
     wipe_scr_end = Z_Malloc(SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL);
     I_ReadScreen(wipe_scr_end);
-    V_DrawBlock(x, y, width, height, wipe_scr_start); // restore start scr.
+    V_DrawBlock(x, yy, width, height, wipe_scr_start); // restore start scr.
     return 0;
 }
 
@@ -256,7 +256,7 @@ int
 wipe_ScreenWipe
 ( int	wipeno,
   int	x,
-  int	y,
+  int	yy,
   int	width,
   int	height,
   int	ticks )

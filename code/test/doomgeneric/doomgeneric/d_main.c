@@ -171,7 +171,7 @@ void D_Display (void)
     static  boolean		viewactivestate = false;
     static  boolean		menuactivestate = false;
     static  boolean		inhelpscreensstate = false;
-    static  boolean		fullscreen = false;
+    static  boolean		fullScreen = false;
     static  gamestate_t		oldgamestate = -1;
     static  int			borderdrawcount;
     int				nowtime;
@@ -215,12 +215,12 @@ void D_Display (void)
 			break;
 		if (automapactive)
 			AM_Drawer ();
-		if (wipe || (viewheight != 200 && fullscreen) )
+		if (wipe || (viewheight != 200 && fullScreen) )
 			redrawsbar = true;
 		if (inhelpscreensstate && !inhelpscreens)
 			redrawsbar = true;              // just put away the help screen
 		ST_Drawer (viewheight == 200, redrawsbar );
-		fullscreen = viewheight == 200;
+		fullScreen = viewheight == 200;
 		break;
 
       case GS_INTERMISSION:

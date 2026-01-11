@@ -43,6 +43,25 @@ int strcmp(const char *s1, const char *s2) {
   return *(const unsigned char *)s1 - *(const unsigned char *)s2;
 }
 
+char *strchr(const char *s, int c) {
+  do {
+    if (*s == c) {
+      return (char *)s;
+    }
+  } while (*s++);
+  return (0);
+}
+
+int strncmp(const char *s1, const char *s2, size_t n) {
+  size_t i = 0;
+  while (*s1 && (*s1 == *s2) && i < n) {
+    s1++;
+    s2++;
+    i++;
+  }
+  return *(const unsigned char *)s1 - *(const unsigned char *)s2;
+}
+
 static char tolower(char c) {
   if (c >= 'A' && c <= 'Z') {
     return c - 'A' + 'a';
@@ -68,4 +87,36 @@ int strncasecmp(const char *s1, const char *s2, size_t n) {
   }
   return tolower(*(const unsigned char *)s1) -
          tolower(*(const unsigned char *)s2);
+}
+
+const char *strstr(const char *s1, const char *s2) {
+  const char *p = s1;
+  const size_t len = strlen(s2);
+
+  if (!len)
+    return s1;
+
+  for (; (p = strchr(p, *s2)) != 0; p++) {
+    if (strncmp(p, s2, len) == 0)
+      return (char *)p;
+  }
+  return (0);
+}
+
+char *strncpy(char *dest, const char *src, size_t n) {
+  char *temp = dest;
+  size_t i = 0;
+  while ((*dest++ = *src++) && i < n) {
+    i++;
+  }
+  return temp;
+}
+
+void *memchr(const void *buf, int c, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (((char*)buf)[i] == (char)c) {
+      return (void*)(buf + i);
+    }
+  }
+  return NULL;
 }

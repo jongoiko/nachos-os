@@ -685,13 +685,13 @@ void
 WI_drawPercent
 ( int		x,
   int		y,
-  int		p )
+  int		ppp )
 {
-    if (p < 0)
+    if (ppp < 0)
 	return;
 
     V_DrawPatch(x, y, percent);
-    WI_drawNum(x, y, p, -1);
+    WI_drawNum(x, y, ppp, -1);
 }
 
 
@@ -838,24 +838,24 @@ void WI_drawNoState(void)
 int WI_fragSum(int playernum)
 {
     int		i;
-    int		frags = 0;
+    int		ffrags = 0;
     
     for (i=0 ; i<MAXPLAYERS ; i++)
     {
 	if (playeringame[i]
 	    && i!=playernum)
 	{
-	    frags += plrs[playernum].frags[i];
+	    ffrags += plrs[playernum].frags[i];
 	}
     }
 
 	
     // JDC hack - negative frags.
-    frags -= plrs[playernum].frags[playernum];
+    ffrags -= plrs[playernum].frags[playernum];
     // UNUSED if (frags < 0)
     // 	frags = 0;
 
-    return frags;
+    return ffrags;
 }
 
 

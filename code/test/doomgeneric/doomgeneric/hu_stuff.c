@@ -592,7 +592,7 @@ boolean HU_Responder(event_t *ev)
 	    c = ev->data1 - '0';
 	    if (c > 9)
 		return false;
-	    // fprintf(stderr, "got here\n");
+	    // printf("got here\n");
 	    macromessage = chat_macros[c];
 	    
 	    // kill last message with a '\n'

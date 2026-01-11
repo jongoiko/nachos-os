@@ -967,7 +967,7 @@ void M_Episode(int choice)
     if ( (gamemode == registered)
 	 && (choice > 2))
     {
-      fprintf( stderr,
+      PutString(
 	       "M_Episode: 4th episode requires UltimateDOOM\n");
       choice = 0;
     }

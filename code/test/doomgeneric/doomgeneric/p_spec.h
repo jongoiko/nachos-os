@@ -598,7 +598,7 @@ typedef struct
 
 typedef enum
 {
-    ok,
+    OK,
     crushed,
     pastdest
     

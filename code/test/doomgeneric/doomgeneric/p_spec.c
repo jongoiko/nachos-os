@@ -505,7 +505,7 @@ P_CrossSpecialLine
   mobj_t*	thing )
 {
     line_t*	line;
-    int		ok;
+    int		Ok;
 
     line = &lines[linenum];
     
@@ -527,7 +527,7 @@ P_CrossSpecialLine
 	  default: break;
 	}
 		
-	ok = 0;
+	Ok = 0;
 	switch(line->special)
 	{
 	  case 39:	// TELEPORT TRIGGER
@@ -537,10 +537,10 @@ P_CrossSpecialLine
 	  case 4:	// RAISE DOOR
 	  case 10:	// PLAT DOWN-WAIT-UP-STAY TRIGGER
 	  case 88:	// PLAT DOWN-WAIT-UP-STAY RETRIGGER
-	    ok = 1;
+	    Ok = 1;
 	    break;
 	}
-	if (!ok)
+	if (!Ok)
 	    return;
     }
 
@@ -1228,7 +1228,7 @@ static void DonutOverrun(fixed_t *s3_floorheight, short *s3_floorpic,
 
             if (tmp_s3_floorpic >= numflats)
             {
-                fprintf(stderr,
+                printf(
                         "DonutOverrun: The second parameter for \"-donut\" "
                         "switch should be greater than 0 and less than number "
                         "of flats (%d). Using default value (%d) instead. \n",
@@ -1239,7 +1239,7 @@ static void DonutOverrun(fixed_t *s3_floorheight, short *s3_floorpic,
     }
 
     /*
-    fprintf(stderr,
+    printf(
             "Linedef: %d; Sector: %d; "
             "New floor height: %d; New floor pic: %d\n",
             line->iLineID, pillar_sector->iSectorID,
@@ -1290,7 +1290,7 @@ int EV_DoDonut(line_t*	line)
 
         if (s2 == NULL)
         {
-            fprintf(stderr,
+            printf(
                     "EV_DoDonut: linedef had no second sidedef! "
                     "Unexpected behavior may occur in Vanilla Doom. \n");
 	    break;
@@ -1311,7 +1311,7 @@ int EV_DoDonut(line_t*	line)
                 // s3->floorpic is a short at 0000:0008
                 // Trying to emulate
 
-                fprintf(stderr,
+                printf(
                         "EV_DoDonut: WARNING: emulating buffer overrun due to "
                         "NULL back sector. "
                         "Unexpected behavior may occur in Vanilla Doom.\n");
