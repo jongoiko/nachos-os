@@ -69,6 +69,13 @@ Copy(const char *from, const char *to)
     fclose(fp);
 }
 
+void MakeDirectory(char *name) {
+    if (!fileSystem->CreateDirectory(name)) {
+	    printf("Print: unable to create directory file %s\n", name);
+	    return;
+    }
+}
+
 //----------------------------------------------------------------------
 // Print
 // 	Print the contents of the Nachos file "name".

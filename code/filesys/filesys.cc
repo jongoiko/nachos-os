@@ -222,7 +222,7 @@ FileSystem::Create(const char *name, int initialSize) {
 bool
 FileSystem::CreateDirectory(const char *name) {
     DEBUG('f', "Creating directory %s\n", name);
-    return CreateFileOrDirectory(name, DirectoryFileSize, false);
+    return CreateFileOrDirectory(name, DirectoryFileSize, true);
 }
 
 //----------------------------------------------------------------------
