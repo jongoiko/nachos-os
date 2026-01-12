@@ -177,12 +177,14 @@ void Thread::Finish() {
     // End of addition
 
     
-    this->space->counter_lock->P();
-    this->space->th_counter--;
-    if (this->space->th_counter == 1) {
-        this->space->threads_done->V();
+    if (this->space != NULL) {
+        this->space->counter_lock->P();
+        this->space->th_counter--;
+        if (this->space->th_counter == 1) {
+            this->space->threads_done->V();
+        }
+        this->space->counter_lock->V();
     }
-    this->space->counter_lock->V();
 
 
     threadToBeDestroyed = currentThread;
