@@ -106,15 +106,14 @@ int Thread::Fork(VoidFunctionPtr func, int arg) {
     this->space = currentThread->space;
     if (this->space != NULL) {
         thID = this->space->GetNewThreadID();
+        this->space->counter_lock->P();
+        this->space->th_counter++;
+        this->space->counter_lock->V();
     } else {
         DEBUG('t', "currentThread space is NULL \n");
         thID = -1;
     }
     threadID = thID;
-
-    this->space->counter_lock->P();
-    this->space->th_counter++;
-    this->space->counter_lock->V();
 
 #endif // USER_PROGRAM
 
