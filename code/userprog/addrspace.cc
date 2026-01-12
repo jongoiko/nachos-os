@@ -44,6 +44,24 @@ static void SwapHeader(NoffHeader *noffH) {
     noffH->uninitData.inFileAddr = WordToHost(noffH->uninitData.inFileAddr);
 }
 
+static void ReadAtVirtual(OpenFile *executable, int virtualaddr, int numBytes,
+        int position, TranslationEntry *pageTable, unsigned numPages) {
+    char buffer[numBytes];
+    executable->ReadAt(buffer, numBytes, position);
+    // The following is a "hack" to make WriteMem use pageTable for virtual
+    // address translation: we write the page table to the machine, we do the
+    // write, and finally restore the original page table.
+    TranslationEntry *prevPageTable = machine->pageTable;
+    int prevPageTableSize = machine->pageTableSize;
+    machine->pageTable = pageTable;
+    machine->pageTableSize = numPages;
+    for (int i = 0; i < numBytes; i++) {
+        machine->WriteMem(virtualaddr + i, 1, buffer[i]);
+    }
+    machine->pageTable = prevPageTable;
+    machine->pageTableSize = prevPageTableSize;
+}
+
 //----------------------------------------------------------------------
 // AddrSpace::AddrSpace
 //      Create an address space to run a user program.
@@ -66,7 +84,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     //kim : Initialize the mutex and condition variables
     counter_lock = new Semaphore("mut_th_count", 1);
     threads_done = new Semaphore("cond_th_count", 0);
-    th_counter = 1;
+    th_counter = 0;
 
     executable->ReadAt((char *)&noffH, sizeof(noffH), 0);
     if ((noffH.noffMagic != NOFFMAGIC) &&
@@ -86,9 +104,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     // at least until we have
     // virtual memory
 
-    // We now use the remaining space in physical memory for additional user stacks.
-    const int remainingPages = NumPhysPages - numPages;
-    const int numStacks = (remainingPages * PageSize) / UserStackSize;
+    const int numStacks = 4;
     size += UserStackSize * numStacks;
     numPages = divRoundUp(size, PageSize);
     maxUserThreads = numStacks + 1;
@@ -100,6 +116,11 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     currThreadID = 0;
     currThreadIDLock = new Semaphore("thread counter lock", 1);
 
+    numRunningProcessesLock->P();
+    processID = numCreatedProcesses;
+    numRunningProcesses++;
+    numCreatedProcesses++;
+    numRunningProcessesLock->V();
 
     DEBUG('a', "Initializing address space, num pages %d, size %d, %d user "
         "stacks\n", numPages, size, maxUserThreads);
@@ -107,33 +128,36 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     pageTable = new TranslationEntry[numPages];
     for (i = 0; i < numPages; i++) {
         pageTable[i].virtualPage = i; // for now, virtual page # = phys page #
-        pageTable[i].physicalPage = i;
+        pageTable[i].physicalPage = frameProvider->GetEmptyFrame();
         pageTable[i].valid = TRUE;
         pageTable[i].use = FALSE;
         pageTable[i].dirty = FALSE;
         pageTable[i].readOnly = FALSE; // if the code segment was entirely on
-                                       // a separate page, we could set its
-                                       // pages to be read-only
+        // a separate page, we could set its
+        // pages to be read-only
     }
+    brkLock = new Semaphore("brk lock", 1);
+    brk = pageTable[numPages - 1].virtualPage;
 
     userSemaphoresLock = new Semaphore("user semaphores lock", 1);
 
-    // zero out the entire address space, to zero the unitialized data segment
-    // and the stack segment
-    bzero(machine->mainMemory, size);
+    childrenProcesses = new std::map<int, AddrSpace*>();
+    childrenProcessesLock = new Semaphore("children processes lock", 1);
+
+    terminationCondVar = new Semaphore("termination condition variable", 0);
 
     // then, copy in the code and data segments into memory
     if (noffH.code.size > 0) {
         DEBUG('a', "Initializing code segment, at 0x%x, size %d\n",
               noffH.code.virtualAddr, noffH.code.size);
-        executable->ReadAt(&(machine->mainMemory[noffH.code.virtualAddr]),
-                           noffH.code.size, noffH.code.inFileAddr);
+        ReadAtVirtual(executable, noffH.code.virtualAddr, noffH.code.size,
+            noffH.code.inFileAddr, pageTable, numPages);
     }
     if (noffH.initData.size > 0) {
         DEBUG('a', "Initializing data segment, at 0x%x, size %d\n",
               noffH.initData.virtualAddr, noffH.initData.size);
-        executable->ReadAt(&(machine->mainMemory[noffH.initData.virtualAddr]),
-                           noffH.initData.size, noffH.initData.inFileAddr);
+        ReadAtVirtual(executable, noffH.initData.virtualAddr, noffH.initData.size,
+            noffH.initData.inFileAddr, pageTable, numPages);
     }
 }
 
@@ -148,6 +172,7 @@ AddrSpace::~AddrSpace() {
     delete[] pageTable;
     delete counter_lock;
     delete threads_done;
+    delete brkLock;
     // End of modification
 }
 
@@ -189,7 +214,10 @@ void AddrSpace::InitRegisters() {
 //      For now, nothing!
 //----------------------------------------------------------------------
 
-void AddrSpace::SaveState() {}
+void AddrSpace::SaveState() {
+    pageTable = machine->pageTable;
+    numPages = machine->pageTableSize;
+}
 
 //----------------------------------------------------------------------
 // AddrSpace::RestoreState
@@ -294,4 +322,71 @@ void AddrSpace::wait_for_threads() {
 
 void AddrSpace::cond_signal() {
     threads_done->V();
+}
+
+void AddrSpace::FreePages() {
+    for (unsigned i = 0; i < numPages; i++) {
+        if (pageTable[i].valid) {
+            frameProvider->ReleaseFrame(pageTable[i].physicalPage);
+        }
+    }
+}
+
+int AddrSpace::GetProcessID() {
+    return processID;
+}
+
+void AddrSpace::AddChildProcess(AddrSpace *child) {
+    childrenProcessesLock->P();
+    childrenProcesses->insert({child->GetProcessID(), child});
+    childrenProcessesLock->V();
+}
+
+AddrSpace *AddrSpace::GetChildProcess(int pid) {
+    AddrSpace *child = NULL;
+    childrenProcessesLock->P();
+    if (childrenProcesses->count(pid)) {
+        child = childrenProcesses->at(pid);
+    }
+    childrenProcessesLock->V();
+    return child;
+}
+
+int AddrSpace::Sbrk(unsigned int n) {
+    brkLock->P();
+    // Compute the new number of required pages
+    unsigned int newNumPages = (brk + 1) + n;
+    if(newNumPages > NumPhysPages){
+        return -1;
+        DEBUG('a', "Trying to allocate %d pages, which is bigger than the number of physical pages: %d\n");
+        brkLock->V();
+    }
+    // Fill the new page tables with the previous table entries
+    TranslationEntry *newPageTable = new TranslationEntry[newNumPages];
+    for (unsigned int i = 0; i <= brk; i++) {
+        newPageTable[i].virtualPage = pageTable[i].virtualPage;
+        newPageTable[i].physicalPage = pageTable[i].physicalPage;
+        newPageTable[i].valid = pageTable[i].valid;
+        newPageTable[i].use = pageTable[i].use;
+        newPageTable[i].dirty = pageTable[i].dirty;
+        newPageTable[i].readOnly = pageTable[i].readOnly;
+    }
+    // Update the addrspace and the machine
+    delete[] pageTable;
+    pageTable = newPageTable;
+    numPages = newNumPages;
+    RestoreState();
+    // Perform the allocation of the new pages
+    for (unsigned int i = 1; i <= n; i++) {
+        pageTable[brk + i].virtualPage = brk + i;
+        pageTable[brk + i].physicalPage = frameProvider->GetEmptyFrame();
+        pageTable[brk + i].valid = TRUE;
+        pageTable[brk + i].use = FALSE;
+        pageTable[brk + i].dirty = FALSE;
+        pageTable[brk + i].readOnly = FALSE;
+    }
+    int startAddress = (brk + 1) * PageSize;
+    brk = pageTable[newNumPages - 1].virtualPage;
+    brkLock->V();
+    return startAddress;
 }

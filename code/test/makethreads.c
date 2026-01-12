@@ -2,8 +2,6 @@
 
 #define NULL 0
 
-int childDone = 0;
-
 void threadFunction(void *arg) {
     int iters = *(int*)arg;
     for (int i = 0; i < iters; i++) {
@@ -11,7 +9,6 @@ void threadFunction(void *arg) {
         PutChar('c');
         PutChar('\n');
     }
-    childDone = 1;
     UserThreadExit();
 }
 
@@ -23,5 +20,4 @@ int main() {
         PutChar('p');
         PutChar('\n');
     }
-    while (!childDone);
 }

@@ -15,5 +15,4 @@ int main() {
     }
     PutInt(numThreads);
     PutChar('\n');
-    while (1);
 }

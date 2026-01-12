@@ -75,5 +75,4 @@ int main() {
     for (int i = 0; i < N_CONSUMERS; i++) {
         UserThreadCreate(consumer, 0);
     }
-    while (1);
 }
