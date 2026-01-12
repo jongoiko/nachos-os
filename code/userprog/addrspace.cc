@@ -84,7 +84,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     //kim : Initialize the mutex and condition variables
     counter_lock = new Semaphore("mut_th_count", 1);
     threads_done = new Semaphore("cond_th_count", 0);
-    th_counter = 1;
+    th_counter = 0;
 
     executable->ReadAt((char *)&noffH, sizeof(noffH), 0);
     if ((noffH.noffMagic != NOFFMAGIC) &&
@@ -116,6 +116,11 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     currThreadID = 0;
     currThreadIDLock = new Semaphore("thread counter lock", 1);
 
+    numRunningProcessesLock->P();
+    processID = numCreatedProcesses;
+    numRunningProcesses++;
+    numCreatedProcesses++;
+    numRunningProcessesLock->V();
 
     DEBUG('a', "Initializing address space, num pages %d, size %d, %d user "
         "stacks\n", numPages, size, maxUserThreads);
@@ -128,11 +133,18 @@ AddrSpace::AddrSpace(OpenFile *executable) {
         pageTable[i].use = FALSE;
         pageTable[i].dirty = FALSE;
         pageTable[i].readOnly = FALSE; // if the code segment was entirely on
-                                       // a separate page, we could set its
-                                       // pages to be read-only
+        // a separate page, we could set its
+        // pages to be read-only
     }
+    brkLock = new Semaphore("brk lock", 1);
+    brk = pageTable[numPages - 1].virtualPage;
 
     userSemaphoresLock = new Semaphore("user semaphores lock", 1);
+
+    childrenProcesses = new std::map<int, AddrSpace*>();
+    childrenProcessesLock = new Semaphore("children processes lock", 1);
+
+    terminationCondVar = new Semaphore("termination condition variable", 0);
 
     // then, copy in the code and data segments into memory
     if (noffH.code.size > 0) {
@@ -160,6 +172,7 @@ AddrSpace::~AddrSpace() {
     delete[] pageTable;
     delete counter_lock;
     delete threads_done;
+    delete brkLock;
     // End of modification
 }
 
@@ -309,4 +322,71 @@ void AddrSpace::wait_for_threads() {
 
 void AddrSpace::cond_signal() {
     threads_done->V();
+}
+
+void AddrSpace::FreePages() {
+    for (unsigned i = 0; i < numPages; i++) {
+        if (pageTable[i].valid) {
+            frameProvider->ReleaseFrame(pageTable[i].physicalPage);
+        }
+    }
+}
+
+int AddrSpace::GetProcessID() {
+    return processID;
+}
+
+void AddrSpace::AddChildProcess(AddrSpace *child) {
+    childrenProcessesLock->P();
+    childrenProcesses->insert({child->GetProcessID(), child});
+    childrenProcessesLock->V();
+}
+
+AddrSpace *AddrSpace::GetChildProcess(int pid) {
+    AddrSpace *child = NULL;
+    childrenProcessesLock->P();
+    if (childrenProcesses->count(pid)) {
+        child = childrenProcesses->at(pid);
+    }
+    childrenProcessesLock->V();
+    return child;
+}
+
+int AddrSpace::Sbrk(unsigned int n) {
+    brkLock->P();
+    // Compute the new number of required pages
+    unsigned int newNumPages = (brk + 1) + n;
+    if(newNumPages > NumPhysPages){
+        return -1;
+        DEBUG('a', "Trying to allocate %d pages, which is bigger than the number of physical pages: %d\n");
+        brkLock->V();
+    }
+    // Fill the new page tables with the previous table entries
+    TranslationEntry *newPageTable = new TranslationEntry[newNumPages];
+    for (unsigned int i = 0; i <= brk; i++) {
+        newPageTable[i].virtualPage = pageTable[i].virtualPage;
+        newPageTable[i].physicalPage = pageTable[i].physicalPage;
+        newPageTable[i].valid = pageTable[i].valid;
+        newPageTable[i].use = pageTable[i].use;
+        newPageTable[i].dirty = pageTable[i].dirty;
+        newPageTable[i].readOnly = pageTable[i].readOnly;
+    }
+    // Update the addrspace and the machine
+    delete[] pageTable;
+    pageTable = newPageTable;
+    numPages = newNumPages;
+    RestoreState();
+    // Perform the allocation of the new pages
+    for (unsigned int i = 1; i <= n; i++) {
+        pageTable[brk + i].virtualPage = brk + i;
+        pageTable[brk + i].physicalPage = frameProvider->GetEmptyFrame();
+        pageTable[brk + i].valid = TRUE;
+        pageTable[brk + i].use = FALSE;
+        pageTable[brk + i].dirty = FALSE;
+        pageTable[brk + i].readOnly = FALSE;
+    }
+    int startAddress = (brk + 1) * PageSize;
+    brk = pageTable[newNumPages - 1].virtualPage;
+    brkLock->V();
+    return startAddress;
 }

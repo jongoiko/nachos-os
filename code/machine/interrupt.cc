@@ -228,18 +228,27 @@ void Interrupt::Idle() {
 //      Shut down Nachos cleanly, printing out performance statistics.
 //----------------------------------------------------------------------
 void Interrupt::Halt() {
-        AddrSpace* space = currentThread->space;
-        // currentThread->space->counter_lock->P();
-        // currentThread->space->th_counter--;
-        // currentThread->space->counter_lock->V();
-        space->wait_for_threads(); // step 3 action 2.2
-    
-
-    // currentThread->space->cond_signal();
+#ifdef USER_PROGRAM
+    currentThread->space->wait_for_threads();
+    numRunningProcessesLock->P();
+    numRunningProcesses--;
+    bool lastProcess = numRunningProcesses == 0;
+    numRunningProcessesLock->V();
+    currentThread->space->FreePages();
+    currentThread->space->terminationCondVar->V();
+    if (lastProcess) {
+        printf("\nLast process: machine halting!\n\n");
+        stats->Print();
+        Cleanup();
+    } else {
+        currentThread->space->FinishThread(currentThread->threadStackID);
+        currentThread->Finish();
+    }
+#else
     printf("Machine halting!\n\n");
     stats->Print();
     Cleanup(); // Never returns.
-
+#endif
 }
 //----------------------------------------------------------------------
 // Interrupt::Schedule
