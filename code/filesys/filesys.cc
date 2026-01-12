@@ -114,6 +114,10 @@ FileSystem::FileSystem(bool format)
 
         freeMapFile = new OpenFile(FreeMapSector);
         directoryFile = new OpenFile(DirectorySector);
+    
+    // The root directory is its own parent
+    directory->Add(".", DirectorySector);
+    directory->Add("..", DirectorySector);
      
     // Once we have the files "open", we can write the initial version
     // of each file back to disk.  The directory at this point is completely
@@ -151,6 +155,7 @@ FileSystem::CreateFileOrDirectory(const char *name, int initialSize, bool isDire
     int sector;
     bool success;
 
+    // TODO: Set directory based on path of name
     directory = new Directory(NumDirEntries);
     directory->FetchFrom(directoryFile);
 
@@ -171,6 +176,16 @@ FileSystem::CreateFileOrDirectory(const char *name, int initialSize, bool isDire
             	success = FALSE;	// no space on disk for data
 	    else {	
 	    	success = TRUE;
+                if (isDirectory) {
+                    OpenFile *dirFile = new OpenFile(sector);
+                    Directory *dir = new Directory(NumDirEntries);
+                    directory->FetchFrom(dirFile);
+                    directory->Add(".", sector);
+                    // TODO: Use actual parent directory
+                    directory->Add("..", DirectorySector);
+                    delete dirFile;
+                    delete dir;
+                }
 		// everthing worked, flush all changes back to disk
     	    	hdr->WriteBack(sector); 		
     	    	directory->WriteBack(directoryFile);
@@ -238,6 +253,7 @@ FileSystem::CreateDirectory(const char *name) {
 OpenFile *
 FileSystem::Open(const char *name)
 { 
+    // TODO: Set directory based on path of name
     Directory *directory = new Directory(NumDirEntries);
     OpenFile *openFile = NULL;
     int sector;
@@ -280,6 +296,7 @@ FileSystem::Remove(const char *name)
     FileHeader *fileHdr;
     int sector;
     
+    // TODO: Set directory based on path of name
     directory = new Directory(NumDirEntries);
     directory->FetchFrom(directoryFile);
     sector = directory->Find(name);
