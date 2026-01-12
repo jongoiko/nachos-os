@@ -245,8 +245,15 @@ FileSystem::Open(const char *name)
     DEBUG('f', "Opening file %s\n", name);
     directory->FetchFrom(directoryFile);
     sector = directory->Find(name); 
-    if (sector >= 0) 		
-	openFile = new OpenFile(sector);	// name was found in directory 
+    if (sector >= 0) {
+        FileHeader *hdr = new FileHeader;
+        hdr->FetchFrom(sector);
+        if (!hdr->isDirectory) {
+            // Name was found in directory and is a file
+	        openFile = new OpenFile(sector);
+        }
+        delete hdr;
+    }
     delete directory;
     return openFile;				// return NULL if not found
 }

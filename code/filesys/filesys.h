@@ -77,7 +77,7 @@ class FileSystem {
     bool Create(const char *name, int initialSize);  	
 					// Create a file (UNIX creat)
 
-    bool CreateDirectory(const char *name);
+    bool CreateDirectory(const char *name); // (Unix mkdir)
 
     OpenFile* Open(const char *name); 	// Open a file (UNIX open)
 
