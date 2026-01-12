@@ -37,6 +37,12 @@ int main()
         GetString(cmd, MAX_CMD);
         StripNewline(cmd); // put a null terminator at the end of the string
 
+        // seems not to get inside this statement for now
+        if (CheckEOF()) {
+        PutString("\n we are in ctrl D \n");
+        Halt();
+        }
+
         if (cmd[0] == '\0'){ // empty cmd (enter)
             continue;
         }
@@ -45,12 +51,6 @@ int main()
         if (CheckCMD(cmd, "exit")) { // terminate the shell
             PutString("bye bye\n");
             Halt();
-        }
-
-        // seems not to get inside this statement for now
-        if (CheckEOF()) {
-        PutString("\n we are in ctrl D \n");
-        Halt();
         }
 
         int pid = ForkExec(cmd);
