@@ -195,3 +195,13 @@ Directory::Print()
     printf("\n");
     delete hdr;
 }
+
+
+bool Directory::IsEmpty() {
+    for (int i = 0; i < tableSize; i++) {
+        if (table[i].inUse) {
+            return false;
+        }
+    }
+    return true;
+}

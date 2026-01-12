@@ -290,6 +290,17 @@ FileSystem::Remove(const char *name)
     fileHdr = new FileHeader;
     fileHdr->FetchFrom(sector);
 
+    if (fileHdr->isDirectory) {
+        OpenFile *dirFile = new OpenFile(sector);
+        Directory *dir = new Directory(NumDirEntries);
+        directory->FetchFrom(dirFile);
+        if (!dir->IsEmpty()) {
+            return FALSE;
+        }
+        delete dirFile;
+        delete dir;
+    }
+
     freeMap = new BitMap(NumSectors);
     freeMap->FetchFrom(freeMapFile);
 
