@@ -1022,10 +1022,57 @@ int portable_vsnprintf(char *str, size_t str_m, const char *fmt, va_list ap) {
 
 #include "syscall.h"
 
+typedef OpenFileId FILE;
+
 void putchar(int c) {
   PutChar(c);
 }
 
 void puts(char *s) {
   PutString(s);
+}
+
+FILE *fopen(const char *filename, const char *mode) {
+  // TODO
+  return NULL;
+}
+
+int fclose(FILE *stream) {
+  // TODO
+  return 0;
+}
+
+int ftell(FILE *stream) {
+  // TODO
+  return 0;
+}
+
+int fseek(FILE *pointer, long int offset, int position) {
+  // TODO
+  return 0;
+}
+
+size_t fread(void *ptr, size_t size, size_t nmemb, FILE *stream) {
+  // TODO
+  return 0;
+}
+
+size_t fwrite( const void *buffer, size_t size, size_t count, FILE *stream ) {
+  // TODO
+  return 0;
+}
+
+int remove(const char* pathname) {
+  // TODO
+  return 0;
+}
+
+int rename (const char *old_name, const char *new_name) {
+  // TODO
+  return 0;
+}
+
+int mkdir(const char *path, int mode) {
+  // TODO
+  return 0;
 }
