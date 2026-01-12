@@ -1030,6 +1030,7 @@ void putchar(int c) {
 
 void puts(char *s) {
   PutString(s);
+  PutChar('\n');
 }
 
 FILE *fopen(const char *filename, const char *mode) {
