@@ -2,7 +2,7 @@
 
 #define NULL 0
 
-typedef unsigned int uintptr_t;
+typedef int uintptr_t;
 
 /**  Durand's Amazing Super Duper Memory functions.  */
 
@@ -149,8 +149,8 @@ struct	liballoc_minor
 static struct liballoc_major *l_memRoot = NULL;	///< The root memory block acquired from the system.
 static struct liballoc_major *l_bestBet = NULL; ///< The major with the most free memory.
 
-static unsigned int l_pageSize  = 4096;			///< The size of an individual page. Set up in liballoc_init.
-static unsigned int l_pageCount = 16;			///< The number of pages to request per chunk. Set up in liballoc_init.
+static unsigned int l_pageSize  = 128;			///< The size of an individual page. Set up in liballoc_init.
+static unsigned int l_pageCount = 512;			///< The number of pages to request per chunk. Set up in liballoc_init.
 static unsigned long long l_allocated = 0;		///< Running total of allocated memory.
 static unsigned long long l_inuse	 = 0;		///< Running total of used memory.
 
@@ -314,6 +314,7 @@ void *PREFIX(malloc)(size_t req_size)
 	if ( ALIGNMENT > 1 )
 	{
 		size += ALIGNMENT + ALIGN_INFO;
+		size = ((size / ALIGNMENT) + 1) * ALIGNMENT;
 	}
 				// So, ideally, we really want an alignment of 0 or 1 in order
 				// to save space.
