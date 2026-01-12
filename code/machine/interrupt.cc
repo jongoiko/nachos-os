@@ -229,18 +229,27 @@ void Interrupt::Idle() {
 //----------------------------------------------------------------------
 void Interrupt::Halt() {
 #ifdef USER_PROGRAM
-    currentThread->space->wait_for_threads();
+    if (currentThread->space != NULL) {
+        currentThread->space->wait_for_threads();
+
+    }
+    
     numRunningProcessesLock->P();
     numRunningProcesses--;
-    bool lastProcess = numRunningProcesses == 0;
+    bool lastProcess = numRunningProcesses <= 0;
     numRunningProcessesLock->V();
-    currentThread->space->FreePages();
-    currentThread->space->terminationCondVar->V();
+
+    if (currentThread->space != NULL) {
+        currentThread->space->FreePages();
+        currentThread->space->terminationCondVar->V();
+    }
+
     if (lastProcess) {
         printf("\nLast process: machine halting!\n\n");
         stats->Print();
         Cleanup();
     } else {
+        if (currentThread->space != NULL)
         currentThread->space->FinishThread(currentThread->threadStackID);
         currentThread->Finish();
     }
