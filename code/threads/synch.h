@@ -78,7 +78,8 @@ class Lock {
 
   private:
     const char *name; // for debugging
-    // plus some other stuff you'll need to define
+    Thread *holder;
+    List *queue;      // threads waiting for the lock
 };
 
 // The following class defines a "condition variable".  A condition
@@ -130,6 +131,7 @@ class Condition {
 
   private:
     const char *name;
+    List *wait_queue;
     // plus some other stuff you'll need to define
 };
 #endif // SYNCH_H
