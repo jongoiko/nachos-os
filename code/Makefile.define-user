@@ -17,7 +17,7 @@
 # Note that files declared into USERPROG_LIBS do not need to be
 # redeclared here
 # All other C files will be compiled as a userspace nachos program
-USERPROG_NOPROGRAM=liballoc $(shell ls ../test/doomgeneric/*)
+USERPROG_NOPROGRAM=liballoc $(shell find ../test/doomgeneric/ | sed -e 's/\.\.\/test\///g')
 
 # source files that must be included in all userspace nachos program
 # Note: as for USERPROG_NOPROGRAM, they won't be compiled into a
