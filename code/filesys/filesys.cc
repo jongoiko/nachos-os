@@ -310,14 +310,18 @@ FileSystem::CreateDirectory(const char *name) {
 OpenFile *
 FileSystem::Open(const char *name)
 { 
-    // TODO: Set directory based on path of name
     Directory *directory = new Directory(NumDirEntries);
+    char *fileName;
+    int parentDirSector;
+    OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
+    if (parentDirFile == NULL) {
+        return NULL;
+    }
+    directory->FetchFrom(parentDirFile);
     OpenFile *openFile = NULL;
-    int sector;
 
     DEBUG('f', "Opening file %s\n", name);
-    directory->FetchFrom(directoryFile);
-    sector = directory->Find(name); 
+    int sector = directory->Find(fileName); 
     if (sector >= 0) {
         FileHeader *hdr = new FileHeader;
         hdr->FetchFrom(sector);
