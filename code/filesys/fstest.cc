@@ -71,7 +71,7 @@ Copy(const char *from, const char *to)
 
 void MakeDirectory(char *name) {
     if (!fileSystem->CreateDirectory(name)) {
-	    printf("Print: unable to create directory file %s\n", name);
+	    printf("MakeDirectory: unable to create directory file %s\n", name);
 	    return;
     }
 }
