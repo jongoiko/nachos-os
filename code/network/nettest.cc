@@ -70,3 +70,43 @@ MailTest(int farAddr)
     // Then we're done!
     interrupt->Halt();
 }
+
+
+void RingTest(int farAddr) {
+    PacketHeader outPktHdr, inPktHdr;
+    MailHeader outMailHdr, inMailHdr;
+    const char *data = "Moai ";
+    char buffer[MaxMailSize];
+
+    // construct packet, mail header for original message
+    // To: destination machine, mailbox 0
+    // From: our machine, reply to: mailbox 1
+    outPktHdr.to = farAddr;
+    outMailHdr.to = 0;
+    outMailHdr.from = 1;
+    outMailHdr.length = strlen(data) + 1;
+    
+    // If we are the first machine
+    if (farAddr == 1) {
+        // Send the first message
+        postOffice->Send(outPktHdr, outMailHdr, data); 
+
+        // Wait for the first message from the other machine
+        postOffice->Receive(0, &inPktHdr, &inMailHdr, buffer);
+        printf("Got \"%s\" from %d, box %d\n",buffer,inPktHdr.from,inMailHdr.from);
+        fflush(stdout);
+    } 
+    else 
+    {
+        // Wait for the first message from the other machine
+        postOffice->Receive(0, &inPktHdr, &inMailHdr, buffer);
+        printf("Got \"%s\" from %d, box %d\n",buffer,inPktHdr.from,inMailHdr.from);
+        fflush(stdout);
+
+        // Send the first message
+        postOffice->Send(outPktHdr, outMailHdr, data); 
+    }
+    
+
+    interrupt->Halt();
+}
