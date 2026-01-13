@@ -80,6 +80,8 @@ class Directory {
 
     int FindIndex(const char *name);	// Find the index into the directory 
 					//  table corresponding to "name"
+        
+    void ListRecursive(const char *prefix);
 };
 
 #endif // DIRECTORY_H
