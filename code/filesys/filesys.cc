@@ -357,10 +357,16 @@ FileSystem::Remove(const char *name)
     FileHeader *fileHdr;
     int sector;
     
-    // TODO: Set directory based on path of name
     directory = new Directory(NumDirEntries);
-    directory->FetchFrom(directoryFile);
-    sector = directory->Find(name);
+    char *fileName;
+    int parentDirSector;
+    OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
+    if (parentDirFile == NULL) {
+        return NULL;
+    }
+    directory->FetchFrom(parentDirFile);
+
+    sector = directory->Find(fileName);
     if (sector == -1) {
        delete directory;
        return FALSE;			 // file not found 
@@ -384,10 +390,10 @@ FileSystem::Remove(const char *name)
 
     fileHdr->Deallocate(freeMap);  		// remove data blocks
     freeMap->Clear(sector);			// remove header block
-    directory->Remove(name);
+    directory->Remove(fileName);
 
     freeMap->WriteBack(freeMapFile);		// flush to disk
-    directory->WriteBack(directoryFile);        // flush to disk
+    directory->WriteBack(parentDirFile);        // flush to disk
     delete fileHdr;
     delete directory;
     delete freeMap;
