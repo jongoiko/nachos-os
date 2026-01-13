@@ -197,11 +197,12 @@ Directory::Print()
 }
 
 
+
 bool Directory::IsEmpty() {
     for (int i = 0; i < tableSize; i++) {
         if (table[i].inUse &&
-            !strncmp(table[i].name, ".", FileNameMaxLen) &&
-            !strncmp(table[i].name, "..", FileNameMaxLen)) {
+            strncmp(table[i].name, ".", FileNameMaxLen) &&
+            strncmp(table[i].name, "..", FileNameMaxLen)) {
             return false;
         }
     }
