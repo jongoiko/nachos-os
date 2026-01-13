@@ -179,10 +179,10 @@ FileSystem::CreateFileOrDirectory(const char *name, int initialSize, bool isDire
                 if (isDirectory) {
                     OpenFile *dirFile = new OpenFile(sector);
                     Directory *dir = new Directory(NumDirEntries);
-                    directory->FetchFrom(dirFile);
-                    directory->Add(".", sector);
+                    dir->Add(".", sector);
                     // TODO: Use actual parent directory
-                    directory->Add("..", DirectorySector);
+                    dir->Add("..", DirectorySector);
+                    dir->WriteBack(dirFile);
                     delete dirFile;
                     delete dir;
                 }
@@ -310,7 +310,7 @@ FileSystem::Remove(const char *name)
     if (fileHdr->isDirectory) {
         OpenFile *dirFile = new OpenFile(sector);
         Directory *dir = new Directory(NumDirEntries);
-        directory->FetchFrom(dirFile);
+        dir->FetchFrom(dirFile);
         if (!dir->IsEmpty()) {
             return FALSE;
         }
