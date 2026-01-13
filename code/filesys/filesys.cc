@@ -87,6 +87,7 @@ FileSystem::FileSystem(bool format)
         Directory *directory = new Directory(NumDirEntries);
 	FileHeader *mapHdr = new FileHeader;
 	FileHeader *dirHdr = new FileHeader;
+    dirHdr->isDirectory = true;
 
         DEBUG('f', "Formatting the file system.\n");
 
