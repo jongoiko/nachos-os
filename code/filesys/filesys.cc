@@ -81,6 +81,7 @@
 
 FileSystem::FileSystem(bool format)
 { 
+    ASSERT(sizeof(FileHeader) == SectorSize);
     DEBUG('f', "Initializing the file system.\n");
     if (format) {
         BitMap *freeMap = new BitMap(NumSectors);
