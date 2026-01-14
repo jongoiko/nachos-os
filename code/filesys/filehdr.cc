@@ -43,11 +43,31 @@ FileHeader::Allocate(BitMap *freeMap, int fileSize)
 { 
     numBytes = fileSize;
     numSectors  = divRoundUp(fileSize, SectorSize);
-    if (freeMap->NumClear() < numSectors)
-	return FALSE;		// not enough space
-
-    for (int i = 0; i < numSectors; i++)
-	dataSectors[i] = freeMap->Find();
+    if ((unsigned)numSectors <= NumDirect) {
+        if (freeMap->NumClear() < numSectors) {
+	        return FALSE;
+        }
+        for (int i = 0; i < numSectors; i++)  {
+	        dataSectors[i] = freeMap->Find();
+        }
+        return TRUE;
+    }
+    // We need to use the indirect pointer: we need to allocate numSectors
+    // sectors and an extra one for direct pointers
+    if (freeMap->NumClear() < numSectors + 1 ||
+        (unsigned)numSectors > NumDirect + (SectorSize / sizeof(int))) {
+	    return FALSE;
+    }
+    for (unsigned i = 0; i < NumDirect; i++)  {
+	    dataSectors[i] = freeMap->Find();
+    }
+    indirectDataSectors = freeMap->Find();
+    int sectors[SectorSize / sizeof(int)];
+    ASSERT(sizeof(sectors) == SectorSize);
+    for (unsigned i = 0; i < numSectors - NumDirect; i++)  {
+	    sectors[i] = freeMap->Find();
+    }
+    synchDisk->WriteSector(indirectDataSectors, (char *)sectors); 
     return TRUE;
 }
 
@@ -61,10 +81,26 @@ FileHeader::Allocate(BitMap *freeMap, int fileSize)
 void 
 FileHeader::Deallocate(BitMap *freeMap)
 {
-    for (int i = 0; i < numSectors; i++) {
-	ASSERT(freeMap->Test((int) dataSectors[i]));  // ought to be marked!
-	freeMap->Clear((int) dataSectors[i]);
+    if ((unsigned)numSectors <= NumDirect) {
+        for (int i = 0; i < numSectors; i++)  {
+	        ASSERT(freeMap->Test((int) dataSectors[i]));  // ought to be marked!
+	        freeMap->Clear((int) dataSectors[i]);
+        }
+        return;
+    } 
+    for (unsigned i = 0; i < NumDirect; i++)  {
+	    ASSERT(freeMap->Test((int) dataSectors[i]));
+	    freeMap->Clear((int) dataSectors[i]);
     }
+    int sectors[SectorSize / sizeof(int)];
+    ASSERT(sizeof(sectors) == SectorSize);
+	ASSERT(freeMap->Test(indirectDataSectors));
+    synchDisk->ReadSector(indirectDataSectors, (char *)sectors);
+    for (unsigned i = 0; i < numSectors - NumDirect; i++)  {
+	    ASSERT(freeMap->Test((int) sectors[i]));
+	    freeMap->Clear((int) sectors[i]);
+    }
+	freeMap->Clear(indirectDataSectors);
 }
 
 //----------------------------------------------------------------------
@@ -106,7 +142,13 @@ FileHeader::WriteBack(int sector)
 int
 FileHeader::ByteToSector(int offset)
 {
-    return(dataSectors[offset / SectorSize]);
+    if ((unsigned)offset < NumDirect * SectorSize) {
+        return(dataSectors[offset / SectorSize]);
+    }
+    unsigned newOffset = offset - NumDirect * SectorSize;
+    int sectors[SectorSize / sizeof(int)];
+    synchDisk->ReadSector(indirectDataSectors, (char *)sectors);
+    return sectors[newOffset / SectorSize];
 }
 
 //----------------------------------------------------------------------
