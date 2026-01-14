@@ -28,6 +28,7 @@
 #include "filehdr.h"
 
 #define PointersPerSector (SectorSize / sizeof(int))
+#define UnusedPointer 0
 
 //----------------------------------------------------------------------
 // FileHeader::Allocate
@@ -40,37 +41,62 @@
 //	"fileSize" is the bit map of free disk sectors
 //----------------------------------------------------------------------
 
+static bool allocateIndirect(BitMap *freeMap, int level, unsigned *numSectors, int destSector) {
+    int sectors[PointersPerSector] = { UnusedPointer };
+    for (unsigned i = 0; i < PointersPerSector && *numSectors > 0; i++) {
+        if (level > 0) {
+            int indirectSector = freeMap->Find();
+            if (indirectSector < 0) {
+                return FALSE;
+            }
+            sectors[i] = indirectSector;
+            bool success = allocateIndirect(freeMap, level - 1, numSectors, indirectSector);
+            if (!success) {
+                return FALSE;
+            }
+        } else {
+            // level == 0
+            int dataSector = freeMap->Find();
+            if (dataSector < 0) {
+                return FALSE;
+            }
+            sectors[i] = dataSector;
+            (*numSectors)--;
+        }
+    }
+    synchDisk->WriteSector(destSector, (char *)sectors);
+    return TRUE;
+}
+
 bool
 FileHeader::Allocate(BitMap *freeMap, int fileSize)
 { 
+    // TODO: Determine ahead of time whether we can fit the file or not
     numBytes = fileSize;
-    numSectors  = divRoundUp(fileSize, SectorSize);
-    if ((unsigned)numSectors <= NumDirect) {
-        if (freeMap->NumClear() < numSectors) {
-	        return FALSE;
+    numSectors = divRoundUp(fileSize, SectorSize);
+    unsigned remainingSectors = numSectors;
+    for (unsigned i = 0; i < NumDirect; i++) {
+        dataSectors[i] = UnusedPointer;
+    }
+    for (unsigned i = 0; i < NumDirect && remainingSectors > 0; i++) {
+        int dataSector = freeMap->Find();
+        if (dataSector < 0) {
+            return FALSE;
         }
-        for (int i = 0; i < numSectors; i++)  {
-	        dataSectors[i] = freeMap->Find();
+        dataSectors[i] = dataSector;
+        remainingSectors--;
+    }
+    for (int level = 0; level < NumIndirectLevels && remainingSectors > 0; level++) {
+        int indirectSector = freeMap->Find();
+        if (indirectSector < 0) {
+            return FALSE;
         }
-        return TRUE;
+        indirectDataSectors[level] = indirectSector;
+        if (!allocateIndirect(freeMap, level, &remainingSectors, indirectDataSectors[level])) {
+            return FALSE;
+        }
     }
-    // We need to use the indirect pointer: we need to allocate numSectors
-    // sectors and an extra one for direct pointers
-    if (freeMap->NumClear() < numSectors + 1 ||
-        (unsigned)numSectors > NumDirect + PointersPerSector) {
-	    return FALSE;
-    }
-    for (unsigned i = 0; i < NumDirect; i++)  {
-	    dataSectors[i] = freeMap->Find();
-    }
-    indirectDataSectors = freeMap->Find();
-    int sectors[PointersPerSector];
-    ASSERT(sizeof(sectors) == SectorSize);
-    for (unsigned i = 0; i < numSectors - NumDirect; i++)  {
-	    sectors[i] = freeMap->Find();
-    }
-    synchDisk->WriteSector(indirectDataSectors, (char *)sectors); 
-    return TRUE;
+    return remainingSectors == 0;
 }
 
 //----------------------------------------------------------------------
@@ -80,29 +106,40 @@ FileHeader::Allocate(BitMap *freeMap, int fileSize)
 //	"freeMap" is the bit map of free disk sectors
 //----------------------------------------------------------------------
 
+static void deallocateIndirect(BitMap *freeMap, int level, int destSector) {
+    int sectors[PointersPerSector] = { UnusedPointer };
+    synchDisk->ReadSector(destSector, (char *)sectors);
+    for (unsigned i = 0; i < PointersPerSector; i++) {
+        if (sectors[i] == UnusedPointer) {
+            break;
+        }
+        ASSERT(freeMap->Test(sectors[i]));
+        if (level > 0) {
+            deallocateIndirect(freeMap, level - 1, sectors[i]);
+        } else {
+            freeMap->Clear(sectors[i]);
+        }
+    }
+    freeMap->Clear(destSector);
+}
+
+
 void 
 FileHeader::Deallocate(BitMap *freeMap)
 {
-    if ((unsigned)numSectors <= NumDirect) {
-        for (int i = 0; i < numSectors; i++)  {
-	        ASSERT(freeMap->Test((int) dataSectors[i]));  // ought to be marked!
-	        freeMap->Clear((int) dataSectors[i]);
+    for (unsigned i = 0; i < NumDirect; i++) {
+        if (dataSectors[i] != UnusedPointer) {
+            ASSERT(freeMap->Test(dataSectors[i]));
+            freeMap->Clear(dataSectors[i]);
         }
-        return;
-    } 
-    for (unsigned i = 0; i < NumDirect; i++)  {
-	    ASSERT(freeMap->Test((int) dataSectors[i]));
-	    freeMap->Clear((int) dataSectors[i]);
     }
-    int sectors[PointersPerSector];
-    ASSERT(sizeof(sectors) == SectorSize);
-	ASSERT(freeMap->Test(indirectDataSectors));
-    synchDisk->ReadSector(indirectDataSectors, (char *)sectors);
-    for (unsigned i = 0; i < numSectors - NumDirect; i++)  {
-	    ASSERT(freeMap->Test((int) sectors[i]));
-	    freeMap->Clear((int) sectors[i]);
+    for (int level = 0; level < NumIndirectLevels; level++) {
+        if (indirectDataSectors[level] == UnusedPointer) {
+            break;
+        }
+        ASSERT(freeMap->Test(indirectDataSectors[level]));
+        deallocateIndirect(freeMap, level, indirectDataSectors[level]);
     }
-	freeMap->Clear(indirectDataSectors);
 }
 
 //----------------------------------------------------------------------
@@ -141,16 +178,40 @@ FileHeader::WriteBack(int sector)
 //	"offset" is the location within the file of the byte in question
 //----------------------------------------------------------------------
 
+static int searchSectorIndexIndirect(int sector, int sectorIndex, int level) {
+    int sectors[PointersPerSector];
+    synchDisk->ReadSector(sector, (char *)sectors);
+    if (level > 0) {
+        int numSectorsInNextLevel = 1;
+        for (int i = 0; i < level; i++) {
+            numSectorsInNextLevel *= PointersPerSector;
+        }
+        int nextSector = sectors[sectorIndex / numSectorsInNextLevel];
+        int nextSectorIndex = sectorIndex % numSectorsInNextLevel;
+        return searchSectorIndexIndirect(nextSector, nextSectorIndex, level - 1);
+    }
+    return sectors[sectorIndex];
+}
+
 int
 FileHeader::ByteToSector(int offset)
 {
-    if ((unsigned)offset < NumDirect * SectorSize) {
+    if ((unsigned)offset / SectorSize < NumDirect) {
         return(dataSectors[offset / SectorSize]);
     }
-    unsigned newOffset = offset - NumDirect * SectorSize;
-    int sectors[SectorSize / sizeof(int)];
-    synchDisk->ReadSector(indirectDataSectors, (char *)sectors);
-    return sectors[newOffset / SectorSize];
+    unsigned sectorIndex = offset / SectorSize - NumDirect;
+    for (int level = 0; level < NumIndirectLevels; level++) {
+        unsigned numSectorsInLevel = 1;
+        for (int i = 0; i <= level; i++) {
+            numSectorsInLevel *= PointersPerSector;
+        }
+        if (sectorIndex < numSectorsInLevel) {
+            return searchSectorIndexIndirect(indirectDataSectors[level], sectorIndex, level);
+        }
+        sectorIndex -= numSectorsInLevel;
+    }
+    ASSERT(FALSE);
+    return 0;
 }
 
 //----------------------------------------------------------------------
