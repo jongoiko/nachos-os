@@ -27,6 +27,8 @@
 #include "system.h"
 #include "filehdr.h"
 
+#define PointersPerSector (SectorSize / sizeof(int))
+
 //----------------------------------------------------------------------
 // FileHeader::Allocate
 // 	Initialize a fresh file header for a newly created file.
@@ -55,14 +57,14 @@ FileHeader::Allocate(BitMap *freeMap, int fileSize)
     // We need to use the indirect pointer: we need to allocate numSectors
     // sectors and an extra one for direct pointers
     if (freeMap->NumClear() < numSectors + 1 ||
-        (unsigned)numSectors > NumDirect + (SectorSize / sizeof(int))) {
+        (unsigned)numSectors > NumDirect + PointersPerSector) {
 	    return FALSE;
     }
     for (unsigned i = 0; i < NumDirect; i++)  {
 	    dataSectors[i] = freeMap->Find();
     }
     indirectDataSectors = freeMap->Find();
-    int sectors[SectorSize / sizeof(int)];
+    int sectors[PointersPerSector];
     ASSERT(sizeof(sectors) == SectorSize);
     for (unsigned i = 0; i < numSectors - NumDirect; i++)  {
 	    sectors[i] = freeMap->Find();
@@ -92,7 +94,7 @@ FileHeader::Deallocate(BitMap *freeMap)
 	    ASSERT(freeMap->Test((int) dataSectors[i]));
 	    freeMap->Clear((int) dataSectors[i]);
     }
-    int sectors[SectorSize / sizeof(int)];
+    int sectors[PointersPerSector];
     ASSERT(sizeof(sectors) == SectorSize);
 	ASSERT(freeMap->Test(indirectDataSectors));
     synchDisk->ReadSector(indirectDataSectors, (char *)sectors);
