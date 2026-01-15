@@ -25,6 +25,7 @@
 #include "copyright.h"
 
 #include "system.h"
+#include <algorithm>
 #include "filehdr.h"
 
 #define PointersPerSector (SectorSize / sizeof(int))
@@ -50,6 +51,28 @@ unsigned FileHeader::MaximumFileSizeBytes() {
 //	"freeMap" is the bit map of free disk sectors
 //	"fileSize" is the bit map of free disk sectors
 //----------------------------------------------------------------------
+
+static unsigned getSectorsNeededForFile(int fileSize) {
+    unsigned numDataSectors = divRoundUp(fileSize, SectorSize);
+    unsigned totalSectors = numDataSectors;
+    if (numDataSectors <= NumDirect) {
+        return totalSectors;
+    }
+    unsigned remainingSectors = numDataSectors - NumDirect;
+    unsigned dataSectorsInLevel = 1;
+    for (int level = 0; level < NumIndirectLevels && remainingSectors > 0; level++) {
+        dataSectorsInLevel *= PointersPerSector;
+        unsigned usedSectors = std::min(dataSectorsInLevel, remainingSectors);
+        unsigned numPointers = 1;
+        for (int l = 0; l <= level; l++) {
+            numPointers *= PointersPerSector;
+            unsigned numPointerSectors = divRoundUp(usedSectors, numPointers);
+            totalSectors += numPointerSectors;
+        }
+        remainingSectors -= usedSectors;
+    }
+    return totalSectors;
+}
 
 static bool allocateIndirect(BitMap *freeMap, int level, unsigned *numSectors, int destSector) {
     int sectors[PointersPerSector] = { UnusedPointer };
@@ -81,7 +104,10 @@ static bool allocateIndirect(BitMap *freeMap, int level, unsigned *numSectors, i
 bool
 FileHeader::Allocate(BitMap *freeMap, int fileSize)
 { 
-    // TODO: Determine ahead of time whether we can fit the file or not
+    if ((unsigned)fileSize > MaximumFileSizeBytes() ||
+        (unsigned)freeMap->NumClear() < getSectorsNeededForFile(fileSize)) {
+        return FALSE;
+    }
     numBytes = fileSize;
     numSectors = divRoundUp(fileSize, SectorSize);
     unsigned remainingSectors = numSectors;
@@ -91,6 +117,7 @@ FileHeader::Allocate(BitMap *freeMap, int fileSize)
     for (unsigned level = 0; level < NumIndirectLevels; level++) {
         indirectDataSectors[level] = UnusedPointer;
     }
+    int prevFreeSectors = freeMap->NumClear();
     for (unsigned i = 0; i < NumDirect && remainingSectors > 0; i++) {
         int dataSector = freeMap->Find();
         if (dataSector < 0) {
@@ -109,6 +136,8 @@ FileHeader::Allocate(BitMap *freeMap, int fileSize)
             return FALSE;
         }
     }
+    int currentFreeSectors = freeMap->NumClear();
+    ASSERT((unsigned)(prevFreeSectors - currentFreeSectors) == getSectorsNeededForFile(fileSize));
     return remainingSectors == 0;
 }
 
