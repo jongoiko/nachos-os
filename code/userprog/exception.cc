@@ -25,6 +25,8 @@
 #include "syscall.h"
 #include "system.h"
 #include "userthread.h"
+#include <cstring>
+#include <string>
 
 //----------------------------------------------------------------------
 // UpdatePC : Increments the Program Counter register in order to resume
@@ -43,7 +45,7 @@ static void UpdatePC() {
 // MIPS processor's memory.
 // Following fgets(), we copy at most size - 1 non-NULL characters, and always
 // write a terminating NULL byte.
-static void copyStringToMachine(char *from, int to, unsigned size) {
+static void copyStringToMachine(const char *from, int to, unsigned size) {
     for (unsigned i = 0; i < size; i++) {
         const char c = from[i];
         machine->WriteMem(to + i, 1, c);
@@ -94,6 +96,35 @@ static void execNewProcess(int arg) {
     currentThread->threadStackID = space->GetNewThreadStackID();
     machine->Run();
     ASSERT(FALSE);
+}
+
+static void removeDuplicateSlashes(std::string *str) {
+    bool removing = false;
+    for (unsigned i = 0; i < str->size(); i++) {
+        if ((*str)[i] != '/') {
+            removing = false;
+        } else {
+            if (removing) {
+                str->erase(i, 1);
+            }
+            removing = true;
+        }
+    }
+}
+
+static std::string *appendWorkingDirectory(const char *origPath) {
+    if (strlen(origPath) < 1) {
+        return NULL;
+    }
+    std::string pathString = origPath;
+    std::string cwdString = currentThread->space->GetCurrentWorkingDirectory();
+    if (origPath[0] == '/') {
+        removeDuplicateSlashes(&pathString);
+        return new std::string(pathString);
+    }
+    std::string path = cwdString + '/' + pathString;
+    removeDuplicateSlashes(&path);
+    return new std::string(path);
 }
 
 static void ExecuteSyscall(int syscallNumber) {
@@ -227,6 +258,29 @@ static void ExecuteSyscall(int syscallNumber) {
             int ret = currentThread->space->Sbrk((unsigned int)arg1); // N.B. We are not sure if the user really passed an unsigned integer here
                                                                       // , so we may have weird results.
             machine->WriteRegister(2, ret);
+            break;
+        }
+        case SC_GetCurrentWorkingDirectory: {
+            const char *cwd = currentThread->space->GetCurrentWorkingDirectory();
+            copyStringToMachine(cwd, arg1, strlen(cwd) + 1);
+            break;
+        }
+        case SC_SetCurrentWorkingDirectory: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            bool isDirectory;
+            bool exists = fileSystem->DoesFileExist(dirPath->c_str(), &isDirectory);
+            if (!exists || !isDirectory) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            currentThread->space->SetCurrentWorkingDirectory(dirPath->c_str());
+            machine->WriteRegister(2, 0);
             break;
         }
         default: {

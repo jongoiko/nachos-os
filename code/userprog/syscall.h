@@ -44,6 +44,8 @@
 #define SC_SemaphoreV 23
 #define SC_ForkExec 24
 #define SC_Sbrk 25
+#define SC_GetCurrentWorkingDirectory 26
+#define SC_SetCurrentWorkingDirectory 27
 
 #ifdef IN_USER_MODE
 
@@ -205,6 +207,10 @@ SpaceId ForkExec(char *s);
  * Allocate n new frames of physical memory for the current process running
  */
 void *Sbrk(int n);
+
+void GetCurrentWorkingDirectory(char *dir);
+
+int SetCurrentWorkingDirectory(const char *dir);
 
 #endif // IN_USER_MODE
 

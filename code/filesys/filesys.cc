@@ -429,16 +429,11 @@ bool FileSystem::DoesFileExist(const char *name, bool *isDirectory) {
     directory->FetchFrom(parentDirFile);
     int sector = directory->Find(fileName);
     if (sector < 0) {
-        delete parentDirFile;
-        delete directory;
         return FALSE;
     }
     FileHeader *hdr = new FileHeader;
     hdr->FetchFrom(sector);
     *isDirectory = hdr->isDirectory;
-    delete parentDirFile;
-    delete directory;
-    delete hdr;
     return TRUE;
 }
 
