@@ -78,6 +78,9 @@ FileHeader::Allocate(BitMap *freeMap, int fileSize)
     for (unsigned i = 0; i < NumDirect; i++) {
         dataSectors[i] = UnusedPointer;
     }
+    for (unsigned level = 0; level < NumIndirectLevels; level++) {
+        indirectDataSectors[level] = UnusedPointer;
+    }
     for (unsigned i = 0; i < NumDirect && remainingSectors > 0; i++) {
         int dataSector = freeMap->Find();
         if (dataSector < 0) {
