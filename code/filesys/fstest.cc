@@ -20,6 +20,7 @@
 #include "thread.h"
 #include "disk.h"
 #include "stats.h"
+#include <cstdio>
 
 #define TransferSize 	10 	// make it small, just to be difficult
 
@@ -31,6 +32,8 @@
 void
 Copy(const char *from, const char *to)
 {
+    printf("Copying %s to %s... ", from, to);
+    fflush(stdout);
     FILE *fp;
     OpenFile* openFile;
     int amountRead, fileLength;
@@ -63,6 +66,8 @@ Copy(const char *from, const char *to)
     while ((amountRead = fread(buffer, sizeof(char), TransferSize, fp)) > 0)
 	openFile->Write(buffer, amountRead);	
     delete [] buffer;
+
+    printf("done.\n");
 
 // Close the UNIX and the Nachos files
     delete openFile;
