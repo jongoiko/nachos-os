@@ -30,6 +30,9 @@ void StartProcess(char *filename) {
         return;
     }
     space = new AddrSpace(executable);
+    // The thread counter is incremented in Thread::Fork, but since we don't
+    // fork a thread here, we must set it to 1 manually
+    space->th_counter = 1;
     currentThread->space = space;
 
     delete executable; // close file
