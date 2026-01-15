@@ -418,6 +418,30 @@ FileSystem::List()
     delete directory;
 }
 
+bool FileSystem::DoesFileExist(const char *name, bool *isDirectory) {
+    Directory *directory = new Directory(NumDirEntries);
+    char *fileName;
+    int parentDirSector;
+    OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
+    if (parentDirFile == NULL) {
+        return FALSE;
+    }
+    directory->FetchFrom(parentDirFile);
+    int sector = directory->Find(fileName);
+    if (sector < 0) {
+        delete parentDirFile;
+        delete directory;
+        return FALSE;
+    }
+    FileHeader *hdr = new FileHeader;
+    hdr->FetchFrom(sector);
+    *isDirectory = hdr->isDirectory;
+    delete parentDirFile;
+    delete directory;
+    delete hdr;
+    return TRUE;
+}
+
 //----------------------------------------------------------------------
 // FileSystem::Print
 // 	Print everything about the file system:
