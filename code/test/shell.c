@@ -55,7 +55,7 @@ int main()
 
         int pid = ForkExec(cmd);
         if (pid < 0) {
-            PutString(" ForkExec failed bro \n");
+            PutString(" ForkExec failed \n");
             continue;
         }
 
