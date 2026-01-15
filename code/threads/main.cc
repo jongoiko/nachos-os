@@ -61,6 +61,7 @@ extern void Print(char *file), PerformanceTest(void);
 extern void StartProcess(char *file), ConsoleTest(char *in, char *out);
 extern void SynchConsoleTest(char *in, char *out);
 extern void MailTest(int networkID);
+extern void ProducerConsumerTest();
 extern void RingTest(int networkID);
 
 //----------------------------------------------------------------------
@@ -83,6 +84,10 @@ int main(int argc, char **argv) {
 
     DEBUG('t', "Entering main");
     (void)Initialize(argc, argv);
+
+#ifdef TEST_MUTEX
+    ProducerConsumerTest();
+#endif // TEST_MUTEX
 
 #if defined(THREADS) && !defined(NETWORK)
     ThreadTest();
