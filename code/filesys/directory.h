@@ -70,6 +70,8 @@ class Directory {
     void Print();			// Verbose print of the contents
 					//  of the directory -- all the file
 					//  names and their contents.
+    
+    bool IsEmpty();
 
   private:
     int tableSize;			// Number of directory entries
@@ -78,6 +80,8 @@ class Directory {
 
     int FindIndex(const char *name);	// Find the index into the directory 
 					//  table corresponding to "name"
+        
+    void ListRecursive(const char *prefix);
 };
 
 #endif // DIRECTORY_H

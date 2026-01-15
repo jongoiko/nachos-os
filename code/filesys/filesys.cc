@@ -49,6 +49,8 @@
 #include "bitmap.h"
 #include "directory.h"
 #include "filehdr.h"
+#include <cstdio>
+#include <cstring>
 #include "filesys.h"
 
 // Sectors containing the file headers for the bitmap of free sectors,
@@ -79,12 +81,14 @@
 
 FileSystem::FileSystem(bool format)
 { 
+    ASSERT(sizeof(FileHeader) == SectorSize);
     DEBUG('f', "Initializing the file system.\n");
     if (format) {
         BitMap *freeMap = new BitMap(NumSectors);
         Directory *directory = new Directory(NumDirEntries);
 	FileHeader *mapHdr = new FileHeader;
 	FileHeader *dirHdr = new FileHeader;
+    dirHdr->isDirectory = true;
 
         DEBUG('f', "Formatting the file system.\n");
 
@@ -114,6 +118,10 @@ FileSystem::FileSystem(bool format)
 
         freeMapFile = new OpenFile(FreeMapSector);
         directoryFile = new OpenFile(DirectorySector);
+    
+    // The root directory is its own parent
+    directory->Add(".", DirectorySector);
+    directory->Add("..", DirectorySector);
      
     // Once we have the files "open", we can write the initial version
     // of each file back to disk.  The directory at this point is completely
@@ -140,6 +148,114 @@ FileSystem::FileSystem(bool format)
         freeMapFile = new OpenFile(FreeMapSector);
         directoryFile = new OpenFile(DirectorySector);
     }
+}
+
+// Split a path (origName) into the parent directory (return value, may be NULL)
+// and the filename within the directory (fileName).
+static OpenFile *getParentDirectory(const char *origName, OpenFile
+        *rootDirFile, char **fileName, int *sector) {
+    const char *delimiter = "/";
+    char *name = strdup(origName);
+    char *tok = strtok(name, delimiter);
+    *fileName = (char*)origName;
+    Directory *directory = new Directory(NumDirEntries);
+    directory->FetchFrom(rootDirFile);
+    OpenFile *dirFile = rootDirFile;
+    *sector = DirectorySector;
+    bool success = TRUE;
+    while (tok != NULL) {
+        char *nextTok = strtok(NULL, delimiter);
+        if (nextTok == NULL) {
+            *fileName = strdup(tok);
+            break;
+        }
+        *sector = directory->Find(tok);
+        if (*sector < 0) {
+            success = FALSE;
+            break;
+        }
+        FileHeader *hdr = new FileHeader;
+        hdr->FetchFrom(*sector);
+        if (!hdr->isDirectory) {
+            if (nextTok != NULL) {
+                success = FALSE;
+                delete hdr;
+                break;
+            }
+        }
+        if (dirFile != rootDirFile) {
+            delete dirFile;
+        }
+        dirFile = new OpenFile(*sector);
+        directory = new Directory(NumDirEntries);
+        directory->FetchFrom(dirFile);
+        delete hdr;
+        tok = nextTok;
+    }
+    if (!success) {
+        delete directory;
+        dirFile = NULL;
+    }
+    free(name);
+    return dirFile;
+}
+
+bool
+FileSystem::CreateFileOrDirectory(const char *name, int initialSize, bool isDirectory)
+{
+    Directory *directory;
+    BitMap *freeMap;
+    FileHeader *hdr;
+    int sector;
+    bool success;
+
+    directory = new Directory(NumDirEntries);
+    char *fileName;
+    int parentDirSector;
+    OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
+    if (parentDirFile == NULL) {
+        return FALSE;
+    }
+    directory->FetchFrom(parentDirFile);
+
+    if (directory->Find(fileName) != -1)
+      success = FALSE;			// file is already in directory
+    else {	
+        freeMap = new BitMap(NumSectors);
+        freeMap->FetchFrom(freeMapFile);
+        sector = freeMap->Find();	// find a sector to hold the file header
+    	if (sector == -1) 		
+            success = FALSE;		// no free block for file header 
+        else if (!directory->Add(fileName, sector))
+            success = FALSE;	// no space in directory
+	else {
+    	    hdr = new FileHeader;
+            hdr->isDirectory = isDirectory;
+	    if (!hdr->Allocate(freeMap, initialSize))
+            	success = FALSE;	// no space on disk for data
+	    else {	
+	    	success = TRUE;
+		// everthing worked, flush all changes back to disk
+    	    	hdr->WriteBack(sector); 		
+                if (isDirectory) {
+                    OpenFile *dirFile = new OpenFile(sector);
+                    Directory *dir = new Directory(NumDirEntries);
+                    dir->Add(".", sector);
+                    dir->Add("..", parentDirSector);
+                    dir->WriteBack(dirFile);
+                    delete dirFile;
+                    delete dir;
+                }
+    	    	hdr->WriteBack(sector); 		
+    	    	directory->WriteBack(parentDirFile);
+    	    	freeMap->WriteBack(freeMapFile);
+	    }
+            delete hdr;
+	}
+        delete freeMap;
+    }
+    delete directory;
+    return success;
 }
 
 //----------------------------------------------------------------------
@@ -172,46 +288,15 @@ FileSystem::FileSystem(bool format)
 //----------------------------------------------------------------------
 
 bool
-FileSystem::Create(const char *name, int initialSize)
-{
-    Directory *directory;
-    BitMap *freeMap;
-    FileHeader *hdr;
-    int sector;
-    bool success;
-
+FileSystem::Create(const char *name, int initialSize) {
     DEBUG('f', "Creating file %s, size %d\n", name, initialSize);
+    return CreateFileOrDirectory(name, initialSize, false);
+}
 
-    directory = new Directory(NumDirEntries);
-    directory->FetchFrom(directoryFile);
-
-    if (directory->Find(name) != -1)
-      success = FALSE;			// file is already in directory
-    else {	
-        freeMap = new BitMap(NumSectors);
-        freeMap->FetchFrom(freeMapFile);
-        sector = freeMap->Find();	// find a sector to hold the file header
-    	if (sector == -1) 		
-            success = FALSE;		// no free block for file header 
-        else if (!directory->Add(name, sector))
-            success = FALSE;	// no space in directory
-	else {
-    	    hdr = new FileHeader;
-	    if (!hdr->Allocate(freeMap, initialSize))
-            	success = FALSE;	// no space on disk for data
-	    else {	
-	    	success = TRUE;
-		// everthing worked, flush all changes back to disk
-    	    	hdr->WriteBack(sector); 		
-    	    	directory->WriteBack(directoryFile);
-    	    	freeMap->WriteBack(freeMapFile);
-	    }
-            delete hdr;
-	}
-        delete freeMap;
-    }
-    delete directory;
-    return success;
+bool
+FileSystem::CreateDirectory(const char *name) {
+    DEBUG('f', "Creating directory %s\n", name);
+    return CreateFileOrDirectory(name, DirectoryFileSize, true);
 }
 
 //----------------------------------------------------------------------
@@ -228,14 +313,26 @@ OpenFile *
 FileSystem::Open(const char *name)
 { 
     Directory *directory = new Directory(NumDirEntries);
+    char *fileName;
+    int parentDirSector;
+    OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
+    if (parentDirFile == NULL) {
+        return NULL;
+    }
+    directory->FetchFrom(parentDirFile);
     OpenFile *openFile = NULL;
-    int sector;
 
     DEBUG('f', "Opening file %s\n", name);
-    directory->FetchFrom(directoryFile);
-    sector = directory->Find(name); 
-    if (sector >= 0) 		
-	openFile = new OpenFile(sector);	// name was found in directory 
+    int sector = directory->Find(fileName); 
+    if (sector >= 0) {
+        FileHeader *hdr = new FileHeader;
+        hdr->FetchFrom(sector);
+        if (!hdr->isDirectory) {
+            // Name was found in directory and is a file
+	        openFile = new OpenFile(sector);
+        }
+        delete hdr;
+    }
     delete directory;
     return openFile;				// return NULL if not found
 }
@@ -263,8 +360,15 @@ FileSystem::Remove(const char *name)
     int sector;
     
     directory = new Directory(NumDirEntries);
-    directory->FetchFrom(directoryFile);
-    sector = directory->Find(name);
+    char *fileName;
+    int parentDirSector;
+    OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
+    if (parentDirFile == NULL) {
+        return NULL;
+    }
+    directory->FetchFrom(parentDirFile);
+
+    sector = directory->Find(fileName);
     if (sector == -1) {
        delete directory;
        return FALSE;			 // file not found 
@@ -272,15 +376,26 @@ FileSystem::Remove(const char *name)
     fileHdr = new FileHeader;
     fileHdr->FetchFrom(sector);
 
+    if (fileHdr->isDirectory) {
+        OpenFile *dirFile = new OpenFile(sector);
+        Directory *dir = new Directory(NumDirEntries);
+        dir->FetchFrom(dirFile);
+        if (!dir->IsEmpty()) {
+            return FALSE;
+        }
+        delete dirFile;
+        delete dir;
+    }
+
     freeMap = new BitMap(NumSectors);
     freeMap->FetchFrom(freeMapFile);
 
     fileHdr->Deallocate(freeMap);  		// remove data blocks
     freeMap->Clear(sector);			// remove header block
-    directory->Remove(name);
+    directory->Remove(fileName);
 
     freeMap->WriteBack(freeMapFile);		// flush to disk
-    directory->WriteBack(directoryFile);        // flush to disk
+    directory->WriteBack(parentDirFile);        // flush to disk
     delete fileHdr;
     delete directory;
     delete freeMap;

@@ -24,6 +24,8 @@
 #include "utility.h"
 #include "filehdr.h"
 #include "directory.h"
+#include <cstring>
+#include <string>
 
 //----------------------------------------------------------------------
 // Directory::Directory
@@ -166,12 +168,38 @@ Directory::Remove(const char *name)
 // 	List all the file names in the directory. 
 //----------------------------------------------------------------------
 
+static bool isSpecialFileName(const char *name) {
+    return !strncmp(name, ".", FileNameMaxLen) ||
+        !strncmp(name, "..", FileNameMaxLen);
+}
+
+void Directory::ListRecursive(const char *prefix) {
+    // TODO: Change this number!
+    const int NumDirEntries = 10;
+    for (int i = 0; i < tableSize; i++) {
+	    if (table[i].inUse) {
+	        printf("%s/%s\n", prefix, table[i].name);
+            FileHeader *fileHdr = new FileHeader;
+            fileHdr->FetchFrom(table[i].sector);
+            if (fileHdr->isDirectory && !isSpecialFileName(table[i].name)) {
+                OpenFile *dirFile = new OpenFile(table[i].sector);
+                Directory *dir = new Directory(NumDirEntries);
+                dir->FetchFrom(dirFile);
+                std::string newPrefix = prefix;
+                newPrefix.append("/");
+                newPrefix.append(table[i].name);
+                dir->ListRecursive(newPrefix.c_str());
+                delete dirFile;
+                delete dir;
+            }
+        }
+   }
+}
+
 void
 Directory::List()
 {
-   for (int i = 0; i < tableSize; i++)
-	if (table[i].inUse)
-	    printf("%s\n", table[i].name);
+    ListRecursive("");
 }
 
 //----------------------------------------------------------------------
@@ -194,4 +222,16 @@ Directory::Print()
 	}
     printf("\n");
     delete hdr;
+}
+
+
+
+bool Directory::IsEmpty() {
+    for (int i = 0; i < tableSize; i++) {
+        if (table[i].inUse &&
+            !isSpecialFileName(table[i].name)) {
+            return false;
+        }
+    }
+    return true;
 }

@@ -17,8 +17,8 @@
 #include "disk.h"
 #include "bitmap.h"
 
-#define NumDirect 	((SectorSize - 2 * sizeof(int)) / sizeof(int))
-#define MaxFileSize 	(NumDirect * SectorSize)
+#define NumIndirectLevels 	4
+#define NumDirect 	((SectorSize - (3 + NumIndirectLevels) * sizeof(int)) / sizeof(int))
 
 // The following class defines the Nachos "file header" (in UNIX terms,  
 // the "i-node"), describing where on disk to find all of the data in the file.
@@ -56,11 +56,14 @@ class FileHeader {
 
     void Print();			// Print the contents of the file.
 
+    bool isDirectory = false;
+
   private:
     int numBytes;			// Number of bytes in the file
     int numSectors;			// Number of data sectors in the file
     int dataSectors[NumDirect];		// Disk sector numbers for each data 
 					// block in the file
+    int indirectDataSectors[NumIndirectLevels];
 };
 
 #endif // FILEHDR_H

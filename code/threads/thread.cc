@@ -106,15 +106,14 @@ int Thread::Fork(VoidFunctionPtr func, int arg) {
     this->space = currentThread->space;
     if (this->space != NULL) {
         thID = this->space->GetNewThreadID();
+        this->space->counter_lock->P();
+        this->space->th_counter++;
+        this->space->counter_lock->V();
     } else {
         DEBUG('t', "currentThread space is NULL \n");
         thID = -1;
     }
     threadID = thID;
-
-    this->space->counter_lock->P();
-    this->space->th_counter++;
-    this->space->counter_lock->V();
 
 #endif // USER_PROGRAM
 
@@ -177,12 +176,14 @@ void Thread::Finish() {
     // End of addition
 
     
-    this->space->counter_lock->P();
-    this->space->th_counter--;
-    if (this->space->th_counter == 1) {
-        this->space->threads_done->V();
+    if (this->space != NULL) {
+        this->space->counter_lock->P();
+        this->space->th_counter--;
+        if (this->space->th_counter == 1) {
+            this->space->threads_done->V();
+        }
+        this->space->counter_lock->V();
     }
-    this->space->counter_lock->V();
 
 
     threadToBeDestroyed = currentThread;
