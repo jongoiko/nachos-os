@@ -72,6 +72,9 @@ class AddrSpace {
 
     int Sbrk(unsigned int n);
 
+    const char* GetCurrentWorkingDirectory();
+    void SetCurrentWorkingDirectory(const char *dir);
+
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
     // for now!
@@ -98,6 +101,8 @@ class AddrSpace {
     unsigned int brk;
     // currently doing the memory allocation
     Semaphore *brkLock;
+    const char *currentWorkingDirectory;
+    Semaphore *currentWorkingDirectoryLock;
 };
 
 #endif // ADDRSPACE_H
