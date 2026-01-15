@@ -83,6 +83,7 @@ FileSystem::FileSystem(bool format)
 { 
     ASSERT(sizeof(FileHeader) == SectorSize);
     DEBUG('f', "Initializing the file system.\n");
+    DEBUG('f', "Maximum file size is %u bytes.\n", FileHeader::MaximumFileSizeBytes());
     if (format) {
         BitMap *freeMap = new BitMap(NumSectors);
         Directory *directory = new Directory(NumDirEntries);

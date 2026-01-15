@@ -30,6 +30,16 @@
 #define PointersPerSector (SectorSize / sizeof(int))
 #define UnusedPointer 0
 
+unsigned FileHeader::MaximumFileSizeBytes() {
+    unsigned sectors = NumDirect;
+    unsigned dataSectorsInLevel = 1;
+    for (int level = 0; level < NumIndirectLevels; level++) {
+        dataSectorsInLevel *= PointersPerSector;
+        sectors += dataSectorsInLevel;
+    }
+    return sectors * SectorSize;
+}
+
 //----------------------------------------------------------------------
 // FileHeader::Allocate
 // 	Initialize a fresh file header for a newly created file.
