@@ -139,7 +139,12 @@ static void ExecuteSyscall(int syscallNumber) {
             char buffer[MAX_STRING_SIZE];
             copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
             buffer[MAX_STRING_SIZE - 1] = '\0';
-            int result = fileSystem->Create(buffer);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            int result = fileSystem->Create(dirPath->c_str());
             machine->WriteRegister(2, result ? 0 : -1);
             break;
         }
@@ -148,8 +153,12 @@ static void ExecuteSyscall(int syscallNumber) {
             char buffer[MAX_STRING_SIZE];
             copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
             buffer[MAX_STRING_SIZE - 1] = '\0';
-
-            OpenFile *f = fileSystem->Open(buffer);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            OpenFile *f = fileSystem->Open(dirPath->c_str());
             int fd = currentThread->space->AddOpenFile(f);
             if (fd < 0) { // user can open fd0 and fd1
                 delete f;
