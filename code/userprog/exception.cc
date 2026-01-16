@@ -139,7 +139,7 @@ static void ExecuteSyscall(int syscallNumber) {
             char buffer[MAX_STRING_SIZE];
             copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
             buffer[MAX_STRING_SIZE - 1] = '\0';
-            int result = fileSystem->Create(buffer, arg1);
+            int result = fileSystem->Create(buffer);
             machine->WriteRegister(2, result);
             break;
         }
@@ -242,7 +242,7 @@ case SC_Read: {
                     kbuf[i] = (char)tmp;
                 }
 
-                int wrote = f->Write(kbuf, want);
+                int wrote = fileSystem->WriteToFile(f, kbuf, want);
                 if (wrote < 0) {   // if your impl never returns <0, you can drop this
                     machine->WriteRegister(2, -1);
                     break;

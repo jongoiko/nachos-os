@@ -37,8 +37,10 @@ int main() {
         return -1;
     }    else {
         PutString("the msg is written, gonna read\n");
+        Close(fd);
     }
 
+    fd = Open("test1.txt");
     //test 4 : read from the file
     char buffer[128];
     int bytesRead = Read(buffer, bytesWritten, fd);
