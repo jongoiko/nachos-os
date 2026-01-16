@@ -78,14 +78,6 @@ OpenFile::Read(char *into, int numBytes)
    return result;
 }
 
-int
-OpenFile::Write(const char *into, int numBytes)
-{
-   int result = WriteAt(into, numBytes, seekPosition);
-   seekPosition += result;
-   return result;
-}
-
 //----------------------------------------------------------------------
 // OpenFile::ReadAt/WriteAt
 // 	Read/write a portion of a file, starting at "position".

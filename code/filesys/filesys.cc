@@ -405,6 +405,17 @@ FileSystem::Remove(const char *name)
     return TRUE;
 } 
 
+int FileSystem::WriteToFile(OpenFile *file, const char *into, int numBytes) {
+    BitMap *freeMap = new BitMap(NumSectors);
+    freeMap->FetchFrom(freeMapFile);
+    if (!file->hdr->Allocate(freeMap, file->seekPosition + numBytes)) {
+        return 0;
+    }
+    int result = file->WriteAt(into, numBytes, file->seekPosition);
+    file->seekPosition += result;
+    return result;
+}
+
 //----------------------------------------------------------------------
 // FileSystem::List
 // 	List all the files in the file system directory.

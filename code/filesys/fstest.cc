@@ -64,7 +64,7 @@ Copy(const char *from, const char *to)
 // Copy the data in TransferSize chunks
     buffer = new char[TransferSize];
     while ((amountRead = fread(buffer, sizeof(char), TransferSize, fp)) > 0)
-	openFile->Write(buffer, amountRead);	
+	    fileSystem->WriteToFile(openFile, buffer, amountRead);	
     delete [] buffer;
 
     printf("done.\n");
@@ -143,7 +143,7 @@ FileWrite()
 	return;
     }
     for (i = 0; i < FileSize; i += ContentSize) {
-        numBytes = openFile->Write(Contents, ContentSize);
+        numBytes = fileSystem->WriteToFile(openFile, Contents, ContentSize);
 	if (numBytes < 10) {
 	    printf("Perf test: unable to write %s\n", FileName);
 	    delete openFile;
