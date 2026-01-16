@@ -86,6 +86,7 @@ class OpenFile {
 					// end of file, tell, lseek back 
     FileHeader *hdr;			// Header for this file 
     int seekPosition;			// Current position within the file
+    int headerSector;
   private:
 };
 

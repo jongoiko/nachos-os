@@ -28,9 +28,10 @@
 
 OpenFile::OpenFile(int sector)
 { 
-    hdr = new FileHeader;
+    hdr = new FileHeader();
     hdr->FetchFrom(sector);
     seekPosition = 0;
+    headerSector = sector;
 }
 
 //----------------------------------------------------------------------
@@ -173,6 +174,7 @@ OpenFile::WriteAt(const char *from, int numBytes, int position)
         synchDisk->WriteSector(hdr->ByteToSector(i * SectorSize), 
 					&buf[(i - firstSector) * SectorSize]);
     delete [] buf;
+    hdr->WriteBack(headerSector);
     return numBytes;
 }
 

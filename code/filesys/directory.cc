@@ -179,7 +179,7 @@ void Directory::ListRecursive(const char *prefix) {
     for (int i = 0; i < tableSize; i++) {
 	    if (table[i].inUse) {
 	        printf("%s/%s\n", prefix, table[i].name);
-            FileHeader *fileHdr = new FileHeader;
+            FileHeader *fileHdr = new FileHeader();
             fileHdr->FetchFrom(table[i].sector);
             if (fileHdr->isDirectory && !isSpecialFileName(table[i].name)) {
                 OpenFile *dirFile = new OpenFile(table[i].sector);
@@ -211,7 +211,7 @@ Directory::List()
 void
 Directory::Print()
 { 
-    FileHeader *hdr = new FileHeader;
+    FileHeader *hdr = new FileHeader();
 
     printf("Directory contents:\n");
     for (int i = 0; i < tableSize; i++)
