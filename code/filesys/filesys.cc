@@ -66,6 +66,8 @@
 #define NumDirEntries 		10
 #define DirectoryFileSize 	(sizeof(DirectoryEntry) * NumDirEntries)
 
+#define InitialFileSize 1024
+
 //----------------------------------------------------------------------
 // FileSystem::FileSystem
 // 	Initialize the file system.  If format = TRUE, the disk has
@@ -289,9 +291,9 @@ FileSystem::CreateFileOrDirectory(const char *name, int initialSize, bool isDire
 //----------------------------------------------------------------------
 
 bool
-FileSystem::Create(const char *name, int initialSize) {
-    DEBUG('f', "Creating file %s, size %d\n", name, initialSize);
-    return CreateFileOrDirectory(name, initialSize, false);
+FileSystem::Create(const char *name) {
+    DEBUG('f', "Creating file %s, size %d\n", name, InitialFileSize);
+    return CreateFileOrDirectory(name, InitialFileSize, false);
 }
 
 bool

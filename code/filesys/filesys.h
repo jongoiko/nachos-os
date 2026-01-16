@@ -74,7 +74,7 @@ class FileSystem {
 					// the disk, so initialize the directory
     					// and the bitmap of free blocks.
 
-    bool Create(const char *name, int initialSize);  	
+    bool Create(const char *name);
 					// Create a file (UNIX creat)
 
     bool CreateDirectory(const char *name); // (Unix mkdir)
