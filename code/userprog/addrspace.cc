@@ -408,7 +408,6 @@ int AddrSpace::Sbrk(unsigned int n) {
     return startAddress;
 }
 
-<<<<<<< code/userprog/addrspace.cc
 const char* AddrSpace::GetCurrentWorkingDirectory() {
     currentWorkingDirectoryLock->P();
     const char *cwd = currentWorkingDirectory;
@@ -421,7 +420,6 @@ void AddrSpace::SetCurrentWorkingDirectory(const char *dir) {
     currentWorkingDirectory = dir;
     currentWorkingDirectoryLock->V();
 }
-=======
 int AddrSpace::AddOpenFile(OpenFile* f) {
     if (f == NULL) return -1;
 
@@ -455,4 +453,3 @@ int AddrSpace::CloseOpenFile(int fd) {
     openFileMap->Clear(fd);
     return 0;
 }
->>>>>>> code/userprog/addrspace.cc

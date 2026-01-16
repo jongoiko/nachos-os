@@ -111,10 +111,8 @@ class AddrSpace {
     unsigned int brk;
     // currently doing the memory allocation
     Semaphore *brkLock;
-<<<<<<< code/userprog/addrspace.h
     const char *currentWorkingDirectory;
     Semaphore *currentWorkingDirectoryLock;
-=======
 
     // added for step 5, action 2,
     // file descriptor management
@@ -122,7 +120,6 @@ class AddrSpace {
     BitMap* openFileMap;
 
 
->>>>>>> code/userprog/addrspace.h
 };
 
 #endif // ADDRSPACE_H
