@@ -265,6 +265,22 @@ Sbrk:
 	j	$31
 	.end Sbrk
 
+	.globl GetCurrentWorkingDirectory
+	.ent	GetCurrentWorkingDirectory
+GetCurrentWorkingDirectory:
+	addiu $2,$0,SC_GetCurrentWorkingDirectory
+	syscall
+	j	$31
+	.end GetCurrentWorkingDirectory
+
+	.globl SetCurrentWorkingDirectory
+	.ent	SetCurrentWorkingDirectory
+SetCurrentWorkingDirectory:
+	addiu $2,$0,SC_SetCurrentWorkingDirectory
+	syscall
+	j	$31
+	.end SetCurrentWorkingDirectory
+
 /* dummy function to keep gcc happy */
         .globl  __main
         .ent    __main

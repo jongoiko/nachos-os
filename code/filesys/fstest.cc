@@ -51,11 +51,10 @@ Copy(const char *from, const char *to)
 
 // Create a Nachos file of the same length
     DEBUG('f', "Copying file %s, size %d, to file %s\n", from, fileLength, to);
-
-    if (!fileSystem->Create(to, fileLength)) {	 // Create Nachos file
-        printf("Copy: couldn't create output file %s\n", to);
-        fclose(fp);
-        return;
+    if (!fileSystem->Create(to)) {	 // Create Nachos file
+	printf("Copy: couldn't create output file %s\n", to);
+	fclose(fp);
+	return;
     }
     
     openFile = fileSystem->Open(to);
@@ -64,7 +63,7 @@ Copy(const char *from, const char *to)
 // Copy the data in TransferSize chunks
     buffer = new char[TransferSize];
     while ((amountRead = fread(buffer, sizeof(char), TransferSize, fp)) > 0)
-	openFile->Write(buffer, amountRead);	
+	    fileSystem->WriteToFile(openFile, buffer, amountRead);	
     delete [] buffer;
 
     printf("done.\n");
@@ -131,7 +130,7 @@ static void FileWrite(){
 
     printf("Sequential write of %d byte file, in %zd byte chunks\n", 
 	FileSize, ContentSize);
-    if (!fileSystem->Create(FileName, 0)) {
+    if (!fileSystem->Create(FileName)) {
       printf("Perf test: can't create %s\n", FileName);
       return;
     }
@@ -141,7 +140,7 @@ static void FileWrite(){
 	return;
     }
     for (i = 0; i < FileSize; i += ContentSize) {
-        numBytes = openFile->Write(Contents, ContentSize);
+        numBytes = fileSystem->WriteToFile(openFile, Contents, ContentSize);
 	if (numBytes < 10) {
 	    printf("Perf test: unable to write %s\n", FileName);
 	    delete openFile;

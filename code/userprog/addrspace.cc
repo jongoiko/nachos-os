@@ -164,6 +164,9 @@ AddrSpace::AddrSpace(OpenFile *executable){
         ReadAtVirtual(executable, noffH.initData.virtualAddr, noffH.initData.size,
             noffH.initData.inFileAddr, pageTable, numPages);
     }
+
+    currentWorkingDirectoryLock = new Semaphore("cwd lock", 1);
+    currentWorkingDirectory = "/";
 }
 
 //----------------------------------------------------------------------
@@ -178,6 +181,7 @@ AddrSpace::~AddrSpace() {
     delete counter_lock;
     delete threads_done;
     delete brkLock;
+    delete currentWorkingDirectoryLock;
 
     for (int i=0; i<MAX_OPEN_FILES; i++){
         if (openFilesArr[i]){ // if the file is open 
@@ -404,6 +408,20 @@ int AddrSpace::Sbrk(unsigned int n) {
     return startAddress;
 }
 
+<<<<<<< code/userprog/addrspace.cc
+const char* AddrSpace::GetCurrentWorkingDirectory() {
+    currentWorkingDirectoryLock->P();
+    const char *cwd = currentWorkingDirectory;
+    currentWorkingDirectoryLock->V();
+    return cwd;
+}
+
+void AddrSpace::SetCurrentWorkingDirectory(const char *dir) {
+    currentWorkingDirectoryLock->P();
+    currentWorkingDirectory = dir;
+    currentWorkingDirectoryLock->V();
+}
+=======
 int AddrSpace::AddOpenFile(OpenFile* f) {
     if (f == NULL) return -1;
 
@@ -437,3 +455,4 @@ int AddrSpace::CloseOpenFile(int fd) {
     openFileMap->Clear(fd);
     return 0;
 }
+>>>>>>> code/userprog/addrspace.cc

@@ -73,6 +73,8 @@ class AddrSpace {
 
     int Sbrk(unsigned int n);
 
+    const char* GetCurrentWorkingDirectory();
+    void SetCurrentWorkingDirectory(const char *dir);
         // to connect user and kernel. user -> only fd, kernel -> OpenFile pointer
     // addOpenFile used in Open
     // GetOpenFile used in Read/Write for file descriptor
@@ -109,6 +111,10 @@ class AddrSpace {
     unsigned int brk;
     // currently doing the memory allocation
     Semaphore *brkLock;
+<<<<<<< code/userprog/addrspace.h
+    const char *currentWorkingDirectory;
+    Semaphore *currentWorkingDirectoryLock;
+=======
 
     // added for step 5, action 2,
     // file descriptor management
@@ -116,6 +122,7 @@ class AddrSpace {
     BitMap* openFileMap;
 
 
+>>>>>>> code/userprog/addrspace.h
 };
 
 #endif // ADDRSPACE_H
