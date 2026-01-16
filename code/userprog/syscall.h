@@ -104,6 +104,7 @@ typedef int OpenFileId;
 #define ConsoleOutput 1
 
 /* Create a Nachos file, with "name" */
+// explanation : function sign changed, returns 0 on success, -1 on failure
 void Create(char *name);
 
 /* Open the Nachos file "name", and return an "OpenFileId" that can
@@ -112,7 +113,8 @@ void Create(char *name);
 OpenFileId Open(char *name);
 
 /* Write "size" bytes from "buffer" to the open file. */
-void Write(char *buffer, int size, OpenFileId id);
+// explanation : function sign changed, returns nb of written bytes or -1 on failure
+int Write(char *buffer, int size, OpenFileId id);
 
 /* Read "size" bytes from the open file into "buffer".
  * Return the number of bytes actually read -- if the open file isn't

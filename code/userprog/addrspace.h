@@ -22,6 +22,7 @@
 #include <vector>
 
 #define UserStackSize 256 // increase this as necessary!
+#define MAX_OPEN_FILES 10
 
 // Structure to store information about the termination of thread : used for joining
 typedef struct _ThreadStateInfo {
@@ -72,6 +73,16 @@ class AddrSpace {
 
     int Sbrk(unsigned int n);
 
+        // to connect user and kernel. user -> only fd, kernel -> OpenFile pointer
+    // addOpenFile used in Open
+    // GetOpenFile used in Read/Write for file descriptor
+    // CloseOpenFile used in Close
+    int AddOpenFile(OpenFile* f);     // returns fd or -1 , finds a free slot in openFilesArr and adds the OpenFile pointer
+    OpenFile* GetOpenFile(int fd);    // returns pointer or NULL , finds the OpenFile pointer associated
+                                      // with the file descriptor to read/write
+    int CloseOpenFile(int fd);        // 0 ok, -1 error ,
+                                      // removes the OpenFile pointer associated with the file descriptor
+
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
     // for now!
@@ -98,6 +109,23 @@ class AddrSpace {
     unsigned int brk;
     // currently doing the memory allocation
     Semaphore *brkLock;
+
+    // added for step 5, action 2,
+    // file descriptor management
+    OpenFile* openFilesArr[MAX_OPEN_FILES];
+    BitMap* openFileMap;
+
+
 };
 
 #endif // ADDRSPACE_H
+
+/*
+draft :
+so to implement open syscall, we need to find a free slot in the openFilesArr,
+add the OpenFile pointer to that slot using AddOpenFile, and return the file descriptor.
+
+if i want to do fd0 input and fd1 output, i have to treat index 0 and 1 differently,
+
+*/
+
