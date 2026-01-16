@@ -62,6 +62,7 @@ void Semaphore::P() {
 
     while (value == 0) {                      // semaphore not available
         queue->Append((void *)currentThread); // so go to sleep
+        printf("Thread %s is put to sleep!\n", currentThread->getName());
         currentThread->Sleep();
     }
     value--; // semaphore available,
@@ -83,8 +84,10 @@ void Semaphore::V() {
     IntStatus oldLevel = interrupt->SetLevel(IntOff);
 
     thread = (Thread *)queue->Remove();
-    if (thread != NULL) // make thread ready, consuming the V immediately
+    if (thread != NULL) { // make thread ready, consuming the V immediately
+        printf("Thread %s is woken up!\n", thread->getName());
         scheduler->ReadyToRun(thread);
+    }
     value++;
     (void)interrupt->SetLevel(oldLevel);
 }

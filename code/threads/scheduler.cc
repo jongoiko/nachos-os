@@ -77,6 +77,7 @@ Thread *Scheduler::FindNextToRun() { return (Thread *)readyList->Remove(); }
 
 void Scheduler::Run(Thread *nextThread) {
     Thread *oldThread = currentThread;
+    printf("We are going to run %d,%s from %d,%s \n", nextThread->threadID, nextThread->getName(), oldThread->threadID, oldThread->getName());
 
     // LB: For safety...
     ASSERT(interrupt->getLevel() == IntOff);

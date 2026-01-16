@@ -56,8 +56,10 @@ extern SynchDisk *synchDisk;
 #endif
 
 #ifdef NETWORK
-#include "post.h"
-extern PostOffice *postOffice;
+// #include "post.h"
+// extern PostOffice *postOffice;
+#include "protocol.h"
+extern Protocol *protocol;
 #endif
 
 #endif // SYSTEM_H

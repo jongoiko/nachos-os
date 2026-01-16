@@ -19,6 +19,7 @@
 #include "copyright.h"
 #include "post.h"
 #include "thread.h"
+#include "system.h"
 
 #include <strings.h> /* for bzero */
 
@@ -148,8 +149,8 @@ MailBox::Get(PacketHeader *pktHdr, MailHeader *mailHdr, char *data)
 //	"arg" -- pointer to the Post Office managing the Network
 //----------------------------------------------------------------------
 
-static void PostalHelper(int arg)
-{ PostOffice* po = (PostOffice *) arg; po->PostalDelivery(); }
+// static void PostalHelper(int arg)
+// { PostOffice* po = (PostOffice *) arg; po->PostalDelivery(); }
 static void ReadAvail(int arg)
 { PostOffice* po = (PostOffice *) arg; po->IncomingPacket(); }
 static void WriteDone(int arg)
@@ -190,11 +191,11 @@ PostOffice::PostOffice(NetworkAddress addr, double reliability, int nBoxes)
     network = new Network(addr, reliability, ReadAvail, WriteDone, (int) this);
 
 
-// Finally, create a thread whose sole job is to wait for incoming messages,
-//   and put them in the right mailbox. 
-    Thread *t = new Thread("postal worker");
+// // Finally, create a thread whose sole job is to wait for incoming messages,
+// //   and put them in the right mailbox. 
+//     Thread *t = new Thread("postal worker");
 
-    t->Fork(PostalHelper, (int) this);
+//     t->Fork(PostalHelper, (int) this);
 }
 
 //----------------------------------------------------------------------
@@ -226,8 +227,7 @@ PostOffice::PostalDelivery()
     MailHeader mailHdr;
     char *buffer = new char[MaxPacketSize];
 
-    for (;;) {
-        // first, wait for a message
+    for (;;) {        // first, wait for a message
         messageAvailable->P();	
         pktHdr = network->Receive(buffer);
 
@@ -246,6 +246,27 @@ PostOffice::PostalDelivery()
     }
 }
 
+PacketHeader
+PostOffice::GetDelivery(char *data)
+{
+    messageAvailable->P();
+    return network->Receive(data);
+}
+
+void 
+PostOffice::DoDelivery(MailHeader mailHdr, PacketHeader pktHdr, char *data)
+{
+    if (DebugIsEnabled('n')) {
+        printf("Putting mail into mailbox: ");
+        PrintHeader(pktHdr, mailHdr);
+    }
+
+    ASSERT(0 <= mailHdr.to && mailHdr.to < numBoxes);
+    ASSERT(mailHdr.length <= MaxMailSize);
+
+    boxes[mailHdr.to].Put(pktHdr, mailHdr, data + sizeof(MailHeader));
+}
+
 //----------------------------------------------------------------------
 // PostOffice::Send
 // 	Concatenate the MailHeader to the front of the data, and pass 
@@ -259,9 +280,11 @@ PostOffice::PostalDelivery()
 //	"data" -- payload message data
 //----------------------------------------------------------------------
 
+
 void
 PostOffice::Send(PacketHeader pktHdr, MailHeader mailHdr, const char* data)
 {
+    printf("Entering Send on machine %d from thread %d,%s \n", netAddr, currentThread->threadID, currentThread->getName());
     char* buffer = new char[MaxPacketSize];	// space to hold concatenated
 						// mailHdr + data
 
@@ -283,9 +306,14 @@ PostOffice::Send(PacketHeader pktHdr, MailHeader mailHdr, const char* data)
     sendLock->Acquire();   		// only one message can be sent
 					// to the network at any one time
     network->Send(pktHdr, buffer);
+
+    printf("Packet wil be send on the network on machine %d from thread %d %s \n", netAddr, currentThread->threadID, currentThread->getName());
     messageSent->P();			// wait for interrupt to tell us
-					// ok to send the next message
+    // ok to send the next message
+    printf("Packet sent on the network on machine %d from thread %d %s \n", netAddr, currentThread->threadID, currentThread->getName());
     sendLock->Release();
+
+    printf("Leaving Send that sent on machine %d from thread %d %s \n", netAddr, currentThread->threadID, currentThread->getName());
 
     delete [] buffer;			// we've sent the message, so
 					// we can delete our buffer
@@ -344,4 +372,3 @@ PostOffice::PacketSent()
 { 
     messageSent->V();
 }
-

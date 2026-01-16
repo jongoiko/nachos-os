@@ -38,7 +38,8 @@ Semaphore *numRunningProcessesLock;
 #endif
 
 #ifdef NETWORK
-PostOffice *postOffice;
+// PostOffice *postOffice;
+Protocol *protocol;
 #endif
 
 // External definition, to allow us to take a pointer to this function
@@ -166,7 +167,8 @@ void Initialize(int argc, char **argv) {
 #endif
 
 #ifdef NETWORK
-    postOffice = new PostOffice(netname, rely, 10);
+    // postOffice = new PostOffice(netname, rely, 10);
+    protocol = new Protocol(netname, rely, 10);
 #endif
 }
 
@@ -177,7 +179,8 @@ void Initialize(int argc, char **argv) {
 void Cleanup() {
     printf("\nCleaning up...\n");
 #ifdef NETWORK
-    delete postOffice;
+    // delete postOffice;
+    delete protocol;
 #endif
 
 #ifdef USER_PROGRAM

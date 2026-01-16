@@ -89,8 +89,12 @@ Thread::~Thread() {
 //----------------------------------------------------------------------
 
 int Thread::Fork(VoidFunctionPtr func, int arg) {
-    DEBUG('t', "Forking thread \"%s\" with func = 0x%x, arg = %d\n", name,
+    DEBUG('t', "Forking thread \"%s\" with func = 0x%x, arg = %d, machine %d\n", name,
           (int)func, arg);
+
+    if (protocol != NULL) {
+        DEBUG('t', "We are on the machine %d\n", protocol->getDebugNetAddr());
+    }
 
     StackAllocate(func, arg);
     int thID = 0;
