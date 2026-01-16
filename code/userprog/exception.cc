@@ -414,6 +414,17 @@ static void ExecuteSyscall(int syscallNumber) {
             machine->WriteRegister(2, 0);
             break;
         }
+        case SC_Seek: {
+            int fd = arg1, position = arg2;
+            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            if (f == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            f->Seek(position);
+            machine->WriteRegister(2, 0);
+            break;
+        }
         default: {
             printf("Unexpected user mode syscall %d\n", syscallNumber);
             ASSERT(FALSE);

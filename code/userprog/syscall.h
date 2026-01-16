@@ -46,6 +46,7 @@
 #define SC_Sbrk 25
 #define SC_GetCurrentWorkingDirectory 26
 #define SC_SetCurrentWorkingDirectory 27
+#define SC_Seek 28
 
 #ifdef IN_USER_MODE
 
@@ -125,6 +126,8 @@ int Write(char *buffer, int size, OpenFileId id);
  * you should always wait until you can return at least one character).
  */
 int Read(char *buffer, int size, OpenFileId id);
+
+int Seek(OpenFileId id, int position);
 
 /* Close the file, we're done reading and writing to it. */
 void Close(OpenFileId id);
