@@ -282,6 +282,12 @@ FileHeader::FileLength()
     return numBytes;
 }
 
+int
+FileHeader::GetNumSectors()
+{
+    return numSectors;
+}
+
 //----------------------------------------------------------------------
 // FileHeader::Print
 // 	Print the contents of the file header, and the contents of all

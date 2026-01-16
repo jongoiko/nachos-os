@@ -56,6 +56,8 @@ class FileHeader {
     int FileLength();			// Return the length of the file 
 					// in bytes
 
+    int GetNumSectors();
+
     void Print();			// Print the contents of the file.
 
     static unsigned MaximumFileSizeBytes();
