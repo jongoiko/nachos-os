@@ -4,7 +4,7 @@ c91c62796d511930602b794c3c64a191  ../Makefile.define-origin
 3eeadebdd7bcf187d635084029906fc3  ../Makefile.rules-nachos
 698abf118aea3db409b50106d5c304b2  ../Makefile.sysdep
 e17aba28fa4f828db84e0ba633199790  ../machine/console.h
-957bef8c17dbacc02f1d8d9855d05788  ../machine/disk.h
+c75156ad0df6843ea8932ece9deaf043  ../machine/disk.h
 7dd2eb99649328e3f3e2375d3d4459b0  ../machine/interrupt.h
 a4ce3276268e384880ebe7df2cace5fa  ../machine/mipssim.h
 58e2c44fb0de6e1b0e9743ed153efb25  ../machine/network.h
