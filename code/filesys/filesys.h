@@ -74,12 +74,14 @@ class FileSystem {
 					// the disk, so initialize the directory
     					// and the bitmap of free blocks.
 
-    bool Create(const char *name, int initialSize);  	
+    bool Create(const char *name);
 					// Create a file (UNIX creat)
 
     bool CreateDirectory(const char *name); // (Unix mkdir)
 
     OpenFile* Open(const char *name); 	// Open a file (UNIX open)
+
+    int WriteToFile(OpenFile *file, const char *into, int numBytes);
 
     bool Remove(const char *name); 	// Delete a file (UNIX unlink)
 
