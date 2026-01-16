@@ -37,6 +37,8 @@
 
 class FileHeader {
   public:
+    FileHeader();
+
     bool Allocate(BitMap *bitMap, int fileSize);// Initialize a file header, 
 						//  including allocating space 
 						//  on disk for the file data
@@ -54,7 +56,11 @@ class FileHeader {
     int FileLength();			// Return the length of the file 
 					// in bytes
 
+    int GetNumSectors();
+
     void Print();			// Print the contents of the file.
+
+    static unsigned MaximumFileSizeBytes();
 
     bool isDirectory = false;
 

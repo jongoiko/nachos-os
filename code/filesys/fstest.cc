@@ -13,15 +13,15 @@
 // of liability and disclaimer of warranty provisions.
 
 #include "copyright.h"
-
 #include "utility.h"
 #include "filesys.h"
 #include "system.h"
 #include "thread.h"
 #include "disk.h"
 #include "stats.h"
+#include <cstdio>
 
-#define TransferSize 	10 	// make it small, just to be difficult
+#define TransferSize 10 	// make it small, just to be difficult
 
 //----------------------------------------------------------------------
 // Copy
@@ -31,6 +31,8 @@
 void
 Copy(const char *from, const char *to)
 {
+    printf("Copying %s to %s... ", from, to);
+    fflush(stdout);
     FILE *fp;
     OpenFile* openFile;
     int amountRead, fileLength;
@@ -49,7 +51,7 @@ Copy(const char *from, const char *to)
 
 // Create a Nachos file of the same length
     DEBUG('f', "Copying file %s, size %d, to file %s\n", from, fileLength, to);
-    if (!fileSystem->Create(to, fileLength)) {	 // Create Nachos file
+    if (!fileSystem->Create(to)) {	 // Create Nachos file
 	printf("Copy: couldn't create output file %s\n", to);
 	fclose(fp);
 	return;
@@ -61,8 +63,10 @@ Copy(const char *from, const char *to)
 // Copy the data in TransferSize chunks
     buffer = new char[TransferSize];
     while ((amountRead = fread(buffer, sizeof(char), TransferSize, fp)) > 0)
-	openFile->Write(buffer, amountRead);	
+	    fileSystem->WriteToFile(openFile, buffer, amountRead);	
     delete [] buffer;
+
+    printf("done.\n");
 
 // Close the UNIX and the Nachos files
     delete openFile;
@@ -81,9 +85,8 @@ void MakeDirectory(char *name) {
 // 	Print the contents of the Nachos file "name".
 //----------------------------------------------------------------------
 
-void
-Print(char *name)
-{
+void Print(char *name) {
+
     OpenFile *openFile;    
     int i, amountRead;
     char *buffer;
@@ -120,15 +123,14 @@ Print(char *name)
 #define ContentSize 	strlen(Contents)
 #define FileSize 	((int)(ContentSize * 5000))
 
-static void 
-FileWrite()
-{
+static void FileWrite(){
+
     OpenFile *openFile;    
     int i, numBytes;
 
     printf("Sequential write of %d byte file, in %zd byte chunks\n", 
 	FileSize, ContentSize);
-    if (!fileSystem->Create(FileName, 0)) {
+    if (!fileSystem->Create(FileName)) {
       printf("Perf test: can't create %s\n", FileName);
       return;
     }
@@ -138,7 +140,7 @@ FileWrite()
 	return;
     }
     for (i = 0; i < FileSize; i += ContentSize) {
-        numBytes = openFile->Write(Contents, ContentSize);
+        numBytes = fileSystem->WriteToFile(openFile, Contents, ContentSize);
 	if (numBytes < 10) {
 	    printf("Perf test: unable to write %s\n", FileName);
 	    delete openFile;
@@ -148,9 +150,7 @@ FileWrite()
     delete openFile;	// close file
 }
 
-static void 
-FileRead()
-{
+static void FileRead(){
     OpenFile *openFile;    
     char *buffer = new char[ContentSize];
     int i, numBytes;
@@ -176,9 +176,8 @@ FileRead()
     delete openFile;	// close file
 }
 
-void
-PerformanceTest()
-{
+void PerformanceTest(){
+
     printf("Starting file system performance test:\n");
     stats->Print();
     FileWrite();

@@ -25,6 +25,11 @@
 #include "syscall.h"
 #include "system.h"
 #include "userthread.h"
+#include <cstring>
+#include <string>
+
+#define MAX_FILENAME_LENGTH 256
+#define BUFF_SIZE 256
 
 //----------------------------------------------------------------------
 // UpdatePC : Increments the Program Counter register in order to resume
@@ -43,7 +48,7 @@ static void UpdatePC() {
 // MIPS processor's memory.
 // Following fgets(), we copy at most size - 1 non-NULL characters, and always
 // write a terminating NULL byte.
-static void copyStringToMachine(char *from, int to, unsigned size) {
+static void copyStringToMachine(const char *from, int to, unsigned size) {
     for (unsigned i = 0; i < size; i++) {
         const char c = from[i];
         machine->WriteMem(to + i, 1, c);
@@ -96,10 +101,176 @@ static void execNewProcess(int arg) {
     ASSERT(FALSE);
 }
 
+static void removeDuplicateSlashes(std::string *str) {
+    bool removing = false;
+    for (unsigned i = 0; i < str->size(); i++) {
+        if ((*str)[i] != '/') {
+            removing = false;
+        } else {
+            if (removing) {
+                str->erase(i, 1);
+            }
+            removing = true;
+        }
+    }
+}
+
+static std::string *appendWorkingDirectory(const char *origPath) {
+    if (strlen(origPath) < 1) {
+        return NULL;
+    }
+    std::string pathString = origPath;
+    std::string cwdString = currentThread->space->GetCurrentWorkingDirectory();
+    if (origPath[0] == '/') {
+        removeDuplicateSlashes(&pathString);
+        return new std::string(pathString);
+    }
+    std::string path = cwdString + '/' + pathString;
+    removeDuplicateSlashes(&path);
+    return new std::string(path);
+}
+
 static void ExecuteSyscall(int syscallNumber) {
     int arg1 = machine->ReadRegister(4), arg2 = machine->ReadRegister(5),
         arg3 = machine->ReadRegister(6);
+
     switch (syscallNumber) {
+        case SC_Create: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            buffer[MAX_STRING_SIZE - 1] = '\0';
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            int result = fileSystem->Create(dirPath->c_str());
+            machine->WriteRegister(2, result ? 0 : -1);
+            break;
+        }
+
+        case SC_Open: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            buffer[MAX_STRING_SIZE - 1] = '\0';
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            OpenFile *f = fileSystem->Open(dirPath->c_str());
+            int fd = currentThread->space->AddOpenFile(f);
+            if (fd < 0) { // user can open fd0 and fd1
+                delete f;
+            }
+            machine->WriteRegister(2, (int)fd); // either fd or -1
+            break;
+        }
+
+        case SC_Read: {
+            int userAddr = arg1;
+            int n_bytes  = arg2;
+            int fd       = arg3;
+
+            if (n_bytes < 0) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            OpenFile *f = currentThread->space->GetOpenFile(fd);
+        		// file exists check here
+
+            char kbuf[BUFF_SIZE];
+            int total = 0;
+            bool memError = false;
+
+            while (total < n_bytes && !memError) {
+                int want = n_bytes - total;
+                if (want > BUFF_SIZE) want = BUFF_SIZE;
+            
+                int got = f->Read(kbuf, want);
+            
+                if (got < 0) {                 // I/O error 
+                    machine->WriteRegister(2, -1);
+                    break;
+                }
+                if (got == 0) {                // EOF
+                    break;
+                }
+            
+                for (int i = 0; i < got; i++) {
+                    int ok = machine->WriteMem(userAddr + total + i, 1,
+                                               (int)(unsigned char)kbuf[i]);
+                    if (!ok) {
+                        machine->WriteRegister(2, -1);
+                        memError = true;
+                        break;
+                    }
+                }
+            
+                if (!memError) total += got;
+            }
+
+            if (!memError && machine->ReadRegister(2) != -1) {
+                machine->WriteRegister(2, total);
+            }
+            break;
+        }
+
+        // int Write(char *buffer, int size, OpenFileId id);
+        // args: arg1=user buffer, arg2=size, arg3=fd
+        // returns: bytes written in r2, or -1 on error
+        case SC_Write: {
+            int userAddr = arg1;
+            int size = arg2;
+            int fd = arg3;
+
+            if (size < 0) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            if (f == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+
+            int total = 0;
+            const int CHUNK = 128;
+            char kbuf[CHUNK];
+
+            while (total < size) {
+                int want = size - total;
+                if (want > CHUNK) want = CHUNK;
+
+                // copy user -> kernel buffer
+                for (int i = 0; i < want; i++) {
+                    int tmp;
+                    machine->ReadMem(userAddr + total + i, 1, &tmp);
+                    kbuf[i] = (char)tmp;
+                }
+
+                int wrote = fileSystem->WriteToFile(f, kbuf, want);
+                if (wrote < 0) {   // if your impl never returns <0, you can drop this
+                    machine->WriteRegister(2, -1);
+                    break;
+                }
+                if (wrote == 0) {  // avoid infinite loop
+                    break;
+                }
+
+                total += wrote;
+            }
+            machine->WriteRegister(2, total);
+            break;
+        }
+        case SC_Close: {
+            int fd = arg1;
+            int result = currentThread->space->CloseOpenFile(fd);
+            machine->WriteRegister(2, result);
+            break;
+        }
         case SC_Halt: {
             DEBUG('a', "Shutdown, initiated by user program.\n");
             interrupt->Halt();
@@ -227,6 +398,64 @@ static void ExecuteSyscall(int syscallNumber) {
             int ret = currentThread->space->Sbrk((unsigned int)arg1); // N.B. We are not sure if the user really passed an unsigned integer here
                                                                       // , so we may have weird results.
             machine->WriteRegister(2, ret);
+            break;
+        }
+        case SC_GetCurrentWorkingDirectory: {
+            const char *cwd = currentThread->space->GetCurrentWorkingDirectory();
+            copyStringToMachine(cwd, arg1, strlen(cwd) + 1);
+            break;
+        }
+        case SC_SetCurrentWorkingDirectory: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            bool isDirectory;
+            bool exists = fileSystem->DoesFileExist(dirPath->c_str(), &isDirectory);
+            if (!exists || !isDirectory) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            currentThread->space->SetCurrentWorkingDirectory(dirPath->c_str());
+            machine->WriteRegister(2, 0);
+            break;
+        }
+        case SC_Seek: {
+            int fd = arg1, position = arg2;
+            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            if (f == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            f->Seek(position);
+            machine->WriteRegister(2, 0);
+            break;
+        }
+        case SC_CreateDirectory: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            bool result = fileSystem->CreateDirectory(dirPath->c_str());
+            machine->WriteRegister(2, result ? 0 : -1);
+            break;
+        }
+        case SC_Remove: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            bool result = fileSystem->Remove(dirPath->c_str());
+            machine->WriteRegister(2, result ? 0 : -1);
             break;
         }
         default: {

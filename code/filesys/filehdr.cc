@@ -25,10 +25,31 @@
 #include "copyright.h"
 
 #include "system.h"
+#include <algorithm>
 #include "filehdr.h"
 
 #define PointersPerSector (SectorSize / sizeof(int))
 #define UnusedPointer 0
+
+FileHeader::FileHeader() {
+    numBytes = numSectors = 0;
+    for (unsigned i = 0; i < NumDirect; i++) {
+        dataSectors[i] = UnusedPointer;
+    }
+    for (int i = 0; i < NumIndirectLevels; i++) {
+        indirectDataSectors[i] = UnusedPointer;
+    }
+}
+
+unsigned FileHeader::MaximumFileSizeBytes() {
+    unsigned sectors = NumDirect;
+    unsigned dataSectorsInLevel = 1;
+    for (int level = 0; level < NumIndirectLevels; level++) {
+        dataSectorsInLevel *= PointersPerSector;
+        sectors += dataSectorsInLevel;
+    }
+    return sectors * SectorSize;
+}
 
 //----------------------------------------------------------------------
 // FileHeader::Allocate
@@ -41,20 +62,48 @@
 //	"fileSize" is the bit map of free disk sectors
 //----------------------------------------------------------------------
 
-static bool allocateIndirect(BitMap *freeMap, int level, unsigned *numSectors, int destSector) {
+static unsigned getSectorsNeededForFile(int fileSize) {
+    unsigned numDataSectors = divRoundUp(fileSize, SectorSize);
+    unsigned totalSectors = numDataSectors;
+    if (numDataSectors <= NumDirect) {
+        return totalSectors;
+    }
+    unsigned remainingSectors = numDataSectors - NumDirect;
+    unsigned dataSectorsInLevel = 1;
+    for (int level = 0; level < NumIndirectLevels && remainingSectors > 0; level++) {
+        dataSectorsInLevel *= PointersPerSector;
+        unsigned usedSectors = std::min(dataSectorsInLevel, remainingSectors);
+        unsigned numPointers = 1;
+        for (int l = 0; l <= level; l++) {
+            numPointers *= PointersPerSector;
+            unsigned numPointerSectors = divRoundUp(usedSectors, numPointers);
+            totalSectors += numPointerSectors;
+        }
+        remainingSectors -= usedSectors;
+    }
+    return totalSectors;
+}
+
+static bool allocateIndirect(BitMap *freeMap, int level, unsigned *numSectors, int *destSector) {
+    ASSERT(*numSectors > 0);
     int sectors[PointersPerSector] = { UnusedPointer };
+    if (*destSector == UnusedPointer) {
+        int indirectSector = freeMap->Find();
+        if (indirectSector < 0) {
+            return FALSE;
+        }
+        *destSector = indirectSector;
+        synchDisk->WriteSector(*destSector, (char *)sectors);
+    } else {
+        synchDisk->ReadSector(*destSector, (char *)sectors);
+    }
     for (unsigned i = 0; i < PointersPerSector && *numSectors > 0; i++) {
         if (level > 0) {
-            int indirectSector = freeMap->Find();
-            if (indirectSector < 0) {
-                return FALSE;
-            }
-            sectors[i] = indirectSector;
-            bool success = allocateIndirect(freeMap, level - 1, numSectors, indirectSector);
+            bool success = allocateIndirect(freeMap, level - 1, numSectors, &sectors[i]);
             if (!success) {
                 return FALSE;
             }
-        } else {
+        } else if (sectors[i] == UnusedPointer) {
             // level == 0
             int dataSector = freeMap->Find();
             if (dataSector < 0) {
@@ -64,38 +113,43 @@ static bool allocateIndirect(BitMap *freeMap, int level, unsigned *numSectors, i
             (*numSectors)--;
         }
     }
-    synchDisk->WriteSector(destSector, (char *)sectors);
+    synchDisk->WriteSector(*destSector, (char *)sectors);
     return TRUE;
 }
 
 bool
-FileHeader::Allocate(BitMap *freeMap, int fileSize)
-{ 
-    // TODO: Determine ahead of time whether we can fit the file or not
-    numBytes = fileSize;
-    numSectors = divRoundUp(fileSize, SectorSize);
-    unsigned remainingSectors = numSectors;
-    for (unsigned i = 0; i < NumDirect; i++) {
-        dataSectors[i] = UnusedPointer;
+FileHeader::Allocate(BitMap *freeMap, int newSize)
+{
+    if (newSize <= numBytes) {
+        return true;
     }
-    for (unsigned level = 0; level < NumIndirectLevels; level++) {
-        indirectDataSectors[level] = UnusedPointer;
+    unsigned prevSize = numBytes;
+    if ((unsigned)newSize > MaximumFileSizeBytes() ||
+        (unsigned)freeMap->NumClear() <
+            getSectorsNeededForFile(newSize) -
+            getSectorsNeededForFile(prevSize)
+        ) {
+        return FALSE;
     }
+    numBytes = newSize;
+    int prevNumSectors = numSectors;
+    numSectors = divRoundUp(newSize, SectorSize);
+    if (numSectors <= prevNumSectors) {
+        return TRUE;
+    }
+    unsigned remainingSectors = numSectors - prevNumSectors;
     for (unsigned i = 0; i < NumDirect && remainingSectors > 0; i++) {
-        int dataSector = freeMap->Find();
-        if (dataSector < 0) {
-            return FALSE;
+        if (dataSectors[i] == UnusedPointer) {
+            int dataSector = freeMap->Find();
+            if (dataSector < 0) {
+                return FALSE;
+            }
+            dataSectors[i] = dataSector;
+            remainingSectors--;
         }
-        dataSectors[i] = dataSector;
-        remainingSectors--;
     }
     for (int level = 0; level < NumIndirectLevels && remainingSectors > 0; level++) {
-        int indirectSector = freeMap->Find();
-        if (indirectSector < 0) {
-            return FALSE;
-        }
-        indirectDataSectors[level] = indirectSector;
-        if (!allocateIndirect(freeMap, level, &remainingSectors, indirectDataSectors[level])) {
+        if (!allocateIndirect(freeMap, level, &remainingSectors, &indirectDataSectors[level])) {
             return FALSE;
         }
     }
@@ -226,6 +280,12 @@ int
 FileHeader::FileLength()
 {
     return numBytes;
+}
+
+int
+FileHeader::GetNumSectors()
+{
+    return numSectors;
 }
 
 //----------------------------------------------------------------------

@@ -77,7 +77,7 @@ static void ReadAtVirtual(OpenFile *executable, int virtualaddr, int numBytes,
 //      "executable" is the file containing the object code to load into memory
 //----------------------------------------------------------------------
 
-AddrSpace::AddrSpace(OpenFile *executable) {
+AddrSpace::AddrSpace(OpenFile *executable){
     NoffHeader noffH;
     unsigned int i, size;
 
@@ -85,6 +85,11 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     counter_lock = new Semaphore("mut_th_count", 1);
     threads_done = new Semaphore("cond_th_count", 0);
     th_counter = 0;
+
+    openFileMap = new BitMap(MAX_OPEN_FILES);
+    for (i = 0; i < MAX_OPEN_FILES; i++) {
+        openFilesArr[i] = NULL;
+    }
 
     executable->ReadAt((char *)&noffH, sizeof(noffH), 0);
     if ((noffH.noffMagic != NOFFMAGIC) &&
@@ -159,6 +164,9 @@ AddrSpace::AddrSpace(OpenFile *executable) {
         ReadAtVirtual(executable, noffH.initData.virtualAddr, noffH.initData.size,
             noffH.initData.inFileAddr, pageTable, numPages);
     }
+
+    currentWorkingDirectoryLock = new Semaphore("cwd lock", 1);
+    currentWorkingDirectory = "/";
 }
 
 //----------------------------------------------------------------------
@@ -173,6 +181,15 @@ AddrSpace::~AddrSpace() {
     delete counter_lock;
     delete threads_done;
     delete brkLock;
+    delete currentWorkingDirectoryLock;
+
+    for (int i=0; i<MAX_OPEN_FILES; i++){
+        if (openFilesArr[i]){ // if the file is open 
+            delete openFilesArr[i];
+        }
+    }
+    delete openFileMap; // delete bitmap 
+
     // End of modification
 }
 
@@ -389,4 +406,50 @@ int AddrSpace::Sbrk(unsigned int n) {
     brk = pageTable[newNumPages - 1].virtualPage;
     brkLock->V();
     return startAddress;
+}
+
+const char* AddrSpace::GetCurrentWorkingDirectory() {
+    currentWorkingDirectoryLock->P();
+    const char *cwd = currentWorkingDirectory;
+    currentWorkingDirectoryLock->V();
+    return cwd;
+}
+
+void AddrSpace::SetCurrentWorkingDirectory(const char *dir) {
+    currentWorkingDirectoryLock->P();
+    currentWorkingDirectory = dir;
+    currentWorkingDirectoryLock->V();
+}
+int AddrSpace::AddOpenFile(OpenFile* f) {
+    if (f == NULL) return -1;
+
+    int fd = openFileMap->Find();
+    if (fd == -1) return -1;
+
+    openFilesArr[fd] = f;
+    return fd;
+}
+
+OpenFile* AddrSpace::GetOpenFile(int fd) { // check if it is set in bitmap too
+    if (fd < 0 || fd >= MAX_OPEN_FILES) {
+        return NULL;
+    }
+    if (!openFileMap->Test(fd)) {
+        return NULL;
+    }
+    return openFilesArr[fd];
+}
+
+int AddrSpace::CloseOpenFile(int fd) {
+    if (fd < 0 || fd >= MAX_OPEN_FILES) {
+        return -1;
+    }
+    if (!openFileMap->Test(fd)) {
+        return -1;
+    }
+
+    delete openFilesArr[fd];
+    openFilesArr[fd] = NULL;
+    openFileMap->Clear(fd);
+    return 0;
 }
