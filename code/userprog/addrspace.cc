@@ -159,6 +159,9 @@ AddrSpace::AddrSpace(OpenFile *executable) {
         ReadAtVirtual(executable, noffH.initData.virtualAddr, noffH.initData.size,
             noffH.initData.inFileAddr, pageTable, numPages);
     }
+
+    currentWorkingDirectoryLock = new Semaphore("cwd lock", 1);
+    currentWorkingDirectory = "/";
 }
 
 //----------------------------------------------------------------------
@@ -173,6 +176,7 @@ AddrSpace::~AddrSpace() {
     delete counter_lock;
     delete threads_done;
     delete brkLock;
+    delete currentWorkingDirectoryLock;
     // End of modification
 }
 
@@ -389,4 +393,17 @@ int AddrSpace::Sbrk(unsigned int n) {
     brk = pageTable[newNumPages - 1].virtualPage;
     brkLock->V();
     return startAddress;
+}
+
+const char* AddrSpace::GetCurrentWorkingDirectory() {
+    currentWorkingDirectoryLock->P();
+    const char *cwd = currentWorkingDirectory;
+    currentWorkingDirectoryLock->V();
+    return cwd;
+}
+
+void AddrSpace::SetCurrentWorkingDirectory(const char *dir) {
+    currentWorkingDirectoryLock->P();
+    currentWorkingDirectory = dir;
+    currentWorkingDirectoryLock->V();
 }
