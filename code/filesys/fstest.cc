@@ -13,7 +13,6 @@
 // of liability and disclaimer of warranty provisions.
 
 #include "copyright.h"
-
 #include "utility.h"
 #include "filesys.h"
 #include "system.h"
@@ -22,7 +21,7 @@
 #include "stats.h"
 #include <cstdio>
 
-#define TransferSize 	10 	// make it small, just to be difficult
+#define TransferSize 10 	// make it small, just to be difficult
 
 //----------------------------------------------------------------------
 // Copy
@@ -86,9 +85,8 @@ void MakeDirectory(char *name) {
 // 	Print the contents of the Nachos file "name".
 //----------------------------------------------------------------------
 
-void
-Print(char *name)
-{
+void Print(char *name) {
+
     OpenFile *openFile;    
     int i, amountRead;
     char *buffer;
@@ -125,9 +123,8 @@ Print(char *name)
 #define ContentSize 	strlen(Contents)
 #define FileSize 	((int)(ContentSize * 5000))
 
-static void 
-FileWrite()
-{
+static void FileWrite(){
+
     OpenFile *openFile;    
     int i, numBytes;
 
@@ -153,9 +150,7 @@ FileWrite()
     delete openFile;	// close file
 }
 
-static void 
-FileRead()
-{
+static void FileRead(){
     OpenFile *openFile;    
     char *buffer = new char[ContentSize];
     int i, numBytes;
@@ -181,9 +176,8 @@ FileRead()
     delete openFile;	// close file
 }
 
-void
-PerformanceTest()
-{
+void PerformanceTest(){
+
     printf("Starting file system performance test:\n");
     stats->Print();
     FileWrite();

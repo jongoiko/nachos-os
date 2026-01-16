@@ -310,8 +310,7 @@ FileSystem::CreateDirectory(const char *name) {
 //	"name" -- the text name of the file to be opened
 //----------------------------------------------------------------------
 
-OpenFile *
-FileSystem::Open(const char *name)
+OpenFile *FileSystem::Open(const char *name)
 { 
     Directory *directory = new Directory(NumDirEntries);
     char *fileName;
@@ -352,8 +351,7 @@ FileSystem::Open(const char *name)
 //	"name" -- the text name of the file to be removed
 //----------------------------------------------------------------------
 
-bool
-FileSystem::Remove(const char *name)
+bool FileSystem::Remove(const char *name)
 { 
     Directory *directory;
     BitMap *freeMap;
@@ -421,8 +419,7 @@ int FileSystem::WriteToFile(OpenFile *file, const char *into, int numBytes) {
 // 	List all the files in the file system directory.
 //----------------------------------------------------------------------
 
-void
-FileSystem::List()
+void FileSystem::List()
 {
     Directory *directory = new Directory(NumDirEntries);
 
@@ -460,8 +457,7 @@ bool FileSystem::DoesFileExist(const char *name, bool *isDirectory) {
 //	      the data in the file
 //----------------------------------------------------------------------
 
-void
-FileSystem::Print()
+void FileSystem::Print()
 {
     FileHeader *bitHdr = new FileHeader();
     FileHeader *dirHdr = new FileHeader();
