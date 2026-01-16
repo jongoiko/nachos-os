@@ -47,6 +47,8 @@
 #define SC_GetCurrentWorkingDirectory 26
 #define SC_SetCurrentWorkingDirectory 27
 #define SC_Seek 28
+#define SC_CreateDirectory 29
+#define SC_Remove 30
 
 #ifdef IN_USER_MODE
 
@@ -131,6 +133,10 @@ int Seek(OpenFileId id, int position);
 
 /* Close the file, we're done reading and writing to it. */
 void Close(OpenFileId id);
+
+int CreateDirectory(char *name);
+
+int Remove(char *name);
 
 /* User-level thread operations: Fork and Yield.  To allow multiple
  * threads to run within a user program.

@@ -425,6 +425,30 @@ static void ExecuteSyscall(int syscallNumber) {
             machine->WriteRegister(2, 0);
             break;
         }
+        case SC_CreateDirectory: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            bool result = fileSystem->CreateDirectory(dirPath->c_str());
+            machine->WriteRegister(2, result ? 0 : -1);
+            break;
+        }
+        case SC_Remove: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            bool result = fileSystem->Remove(dirPath->c_str());
+            machine->WriteRegister(2, result ? 0 : -1);
+            break;
+        }
         default: {
             printf("Unexpected user mode syscall %d\n", syscallNumber);
             ASSERT(FALSE);
