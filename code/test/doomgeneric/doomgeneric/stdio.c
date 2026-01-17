@@ -1034,38 +1034,41 @@ void puts(char *s) {
 }
 
 FILE *fopen(const char *filename, const char *mode) {
-  // TODO
-  return NULL;
+  OpenFileId *f = malloc(sizeof(OpenFileId));
+  *f = Open((char*)filename);
+  if (*f < 0) {
+    return NULL;
+  }
+  return f;
 }
 
 int fclose(FILE *stream) {
-  // TODO
+  Close(*stream);
   return 0;
 }
 
 int ftell(FILE *stream) {
   // TODO
+  puts("ftell called\n");
   return 0;
 }
 
 int fseek(FILE *pointer, long int offset, int position) {
   // TODO
+  puts("fseek called\n");
   return 0;
 }
 
 size_t fread(void *ptr, size_t size, size_t nmemb, FILE *stream) {
-  // TODO
-  return 0;
+  return Read(ptr, size * nmemb, *stream);
 }
 
 size_t fwrite( const void *buffer, size_t size, size_t count, FILE *stream ) {
-  // TODO
-  return 0;
+  return Write((void*)buffer, size * count, *stream);
 }
 
 int remove(const char* pathname) {
-  // TODO
-  return 0;
+  return Remove((char*)pathname);
 }
 
 int rename (const char *old_name, const char *new_name) {
@@ -1074,6 +1077,5 @@ int rename (const char *old_name, const char *new_name) {
 }
 
 int mkdir(const char *path, int mode) {
-  // TODO
-  return 0;
+  return CreateDirectory((char*)path);
 }
