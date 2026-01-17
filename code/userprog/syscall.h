@@ -49,6 +49,7 @@
 #define SC_Seek 28
 #define SC_CreateDirectory 29
 #define SC_Remove 30
+#define SC_Tell 31
 
 #ifdef IN_USER_MODE
 
@@ -130,6 +131,8 @@ int Write(char *buffer, int size, OpenFileId id);
 int Read(char *buffer, int size, OpenFileId id);
 
 int Seek(OpenFileId id, int position);
+
+int Tell(OpenFileId id);
 
 /* Close the file, we're done reading and writing to it. */
 void Close(OpenFileId id);
