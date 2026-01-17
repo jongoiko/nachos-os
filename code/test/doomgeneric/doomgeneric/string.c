@@ -53,13 +53,19 @@ char *strchr(const char *s, int c) {
 }
 
 int strncmp(const char *s1, const char *s2, size_t n) {
-  size_t i = 0;
-  while (*s1 && (*s1 == *s2) && i < n) {
-    s1++;
-    s2++;
-    i++;
+  if (n == 0)
+    return 0;
+  while (n--) {
+    unsigned char a = (unsigned char)*s1++;
+    unsigned char b = (unsigned char)*s2++;
+    if (a < b)
+      return -1;
+    if (a > b)
+      return +1;
+    if (a == '\0')
+      return 0;
   }
-  return *(const unsigned char *)s1 - *(const unsigned char *)s2;
+  return 0;
 }
 
 static char tolower(char c) {
@@ -79,14 +85,19 @@ int strcasecmp(const char *s1, const char *s2) {
 }
 
 int strncasecmp(const char *s1, const char *s2, size_t n) {
-  size_t i = 0;
-  while (*s1 && (tolower(*s1) == tolower(*s2)) && i < n) {
-    s1++;
-    s2++;
-    i++;
+  if (n == 0)
+    return 0;
+  while (n--) {
+    unsigned char a = tolower((unsigned char)*s1++);
+    unsigned char b = tolower((unsigned char)*s2++);
+    if (a < b)
+      return -1;
+    if (a > b)
+      return +1;
+    if (a == '\0')
+      return 0;
   }
-  return tolower(*(const unsigned char *)s1) -
-         tolower(*(const unsigned char *)s2);
+  return 0;
 }
 
 const char *strstr(const char *s1, const char *s2) {
@@ -104,18 +115,20 @@ const char *strstr(const char *s1, const char *s2) {
 }
 
 char *strncpy(char *dest, const char *src, size_t n) {
-  char *temp = dest;
-  size_t i = 0;
-  while ((*dest++ = *src++) && i < n) {
-    i++;
-  }
-  return temp;
+  size_t i;
+
+  for (i = 0; i < n && src[i] != '\0'; i++)
+    dest[i] = src[i];
+  for (; i < n; i++)
+    dest[i] = '\0';
+
+  return dest;
 }
 
 void *memchr(const void *buf, int c, size_t count) {
   for (size_t i = 0; i < count; i++) {
-    if (((char*)buf)[i] == (char)c) {
-      return (void*)(buf + i);
+    if (((char *)buf)[i] == (char)c) {
+      return (void *)(buf + i);
     }
   }
   return NULL;
