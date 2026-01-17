@@ -1048,14 +1048,25 @@ int fclose(FILE *stream) {
 }
 
 int ftell(FILE *stream) {
-  // TODO
-  puts("ftell called\n");
-  return 0;
+  return Tell(*stream);
 }
 
+#define SEEK_SET 0
+#define SEEK_CUR 1
+#define SEEK_END 2
+
 int fseek(FILE *pointer, long int offset, int position) {
-  // TODO
-  puts("fseek called\n");
+  switch (position) {
+    case SEEK_CUR:
+      Seek(*pointer, offset + Tell(*pointer));
+      break;
+    case SEEK_END:
+      Seek(*pointer, offset + GetFileLength(*pointer));
+      break;
+    case SEEK_SET:
+      Seek(*pointer, offset);
+      break;
+  }
   return 0;
 }
 
