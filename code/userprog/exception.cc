@@ -468,6 +468,16 @@ static void ExecuteSyscall(int syscallNumber) {
             machine->WriteRegister(2, f->seekPosition);
             break;
         }
+        case SC_GetFileLength: {
+            int fd = arg1;
+            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            if (f == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            machine->WriteRegister(2, f->Length());
+            break;
+        }
         default: {
             printf("Unexpected user mode syscall %d\n", syscallNumber);
             ASSERT(FALSE);

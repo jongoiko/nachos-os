@@ -313,6 +313,14 @@ Tell:
 	j	$31
 	.end Tell
 
+	.globl GetFileLength
+	.ent	GetFileLength
+GetFileLength:
+	addiu $2,$0,SC_GetFileLength
+	syscall
+	j	$31
+	.end GetFileLength
+
 /* dummy function to keep gcc happy */
         .globl  __main
         .ent    __main
