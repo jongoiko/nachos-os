@@ -6,7 +6,6 @@
 #include "post.h"
 
 #define TEMPO NetworkTime * 5
-#define TIMERECHECK NetworkTime
 #define MAXREEMISIONS 5
 
 /**
@@ -18,6 +17,9 @@ class ProtocolHeader {
         int reemNum;
         unsigned length;
         bool ackReceived;
+        bool startingPacket;
+        bool endingPacket;
+        bool ackPacket;
 };
 
 
@@ -39,12 +41,25 @@ class ProtocolPacket {
 /**
  * 
  */
+class ConnexionState {
+    public :
+        ConnexionState(bool connEsta, bool connEnd, bool connFail, NetworkAddress farAddr);
+
+        bool connEstablished;
+        bool connFailed;
+        bool connEnded;
+        NetworkAddress to;
+};
+
+/**
+ * 
+ */
 class Protocol {
     public :
         /**
          * 
          */
-        Protocol(NetworkAddress netAddr, int reliability, int nbBoxes);
+        Protocol(NetworkAddress netAddr, NetworkAddress farAddr, int reliability, int nbBoxes);
         /**
          * 
          */
@@ -56,7 +71,7 @@ class Protocol {
         /**
          * 
          */
-        void Receive(int box, ProtocolHeader *protHdr, MailHeader *mailHdr, PacketHeader *pktHdr, char *data) ;
+        void Receive(NetworkAddress farAddr, int box, ProtocolHeader *protHdr, MailHeader *mailHdr, PacketHeader *pktHdr, char *data) ;
         /**
          * 
          */
@@ -68,15 +83,33 @@ class Protocol {
         /**
          * 
          */
+        void EndConnection();
+        /**
+         * 
+         */
+        void StartConnection();
+        /**
+         * 
+         */
         int GetAckNum();
-
-        NetworkAddress getDebugNetAddr();
+        /**
+         * 
+         */
+        void ShouldCheckAck();
 
     private :
         /**
          * 
          */
         void SendAck(PacketHeader pktHdr, ProtocolHeader protHdr, MailHeader mailHdr);
+        /**
+         * 
+         */
+        void SendStartingPacket();
+        /**
+         * 
+         */
+        void SendEndingPacket();
         
     private :
         /**
@@ -98,7 +131,11 @@ class Protocol {
         /**
          * 
          */
-        Semaphore *checkAck;
+        Semaphore *checkAckSem;
+        /**
+         * 
+         */
+        Semaphore *waitConnection;
         /**
          * 
          */
@@ -107,12 +144,14 @@ class Protocol {
          * 
          */
         ProtocolPacket *pendingAckPacket;
-
         /**
          * 
          */
-        NetworkAddress debugNetAddr;
-
+        ConnexionState *connState;
+        /**
+         * 
+         */
+        Lock *establishConnLock;
 };
 
 

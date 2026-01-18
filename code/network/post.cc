@@ -284,7 +284,6 @@ PostOffice::DoDelivery(MailHeader mailHdr, PacketHeader pktHdr, char *data)
 void
 PostOffice::Send(PacketHeader pktHdr, MailHeader mailHdr, const char* data)
 {
-    printf("Entering Send on machine %d from thread %d,%s \n", netAddr, currentThread->threadID, currentThread->getName());
     char* buffer = new char[MaxPacketSize];	// space to hold concatenated
 						// mailHdr + data
 
@@ -307,13 +306,9 @@ PostOffice::Send(PacketHeader pktHdr, MailHeader mailHdr, const char* data)
 					// to the network at any one time
     network->Send(pktHdr, buffer);
 
-    printf("Packet wil be send on the network on machine %d from thread %d %s \n", netAddr, currentThread->threadID, currentThread->getName());
     messageSent->P();			// wait for interrupt to tell us
     // ok to send the next message
-    printf("Packet sent on the network on machine %d from thread %d %s \n", netAddr, currentThread->threadID, currentThread->getName());
     sendLock->Release();
-
-    printf("Leaving Send that sent on machine %d from thread %d %s \n", netAddr, currentThread->threadID, currentThread->getName());
 
     delete [] buffer;			// we've sent the message, so
 					// we can delete our buffer

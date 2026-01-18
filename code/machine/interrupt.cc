@@ -245,6 +245,10 @@ void Interrupt::Halt() {
     }
 
     if (lastProcess) {
+#ifdef NETWORK
+        printf("\nWaiting for the network to end the connection\n");
+        protocol->EndConnection();
+#endif
         printf("\nLast process: machine halting!\n\n");
         stats->Print();
         Cleanup();
@@ -254,6 +258,12 @@ void Interrupt::Halt() {
         currentThread->Finish();
     }
 #else
+
+#ifdef NETWORK
+    printf("\nWaiting for the network to end the connection\n");
+    protocol->EndConnection();
+#endif
+
     printf("Machine halting!\n\n");
     stats->Print();
     Cleanup(); // Never returns.

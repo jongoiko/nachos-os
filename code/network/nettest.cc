@@ -131,6 +131,9 @@ void ProtocolTest(int farAddr) {
     outProtHdr.reemNum = 0;
     outProtHdr.length = strlen(data) + 1;
     outProtHdr.ackReceived = false;
+    outProtHdr.startingPacket = false;
+    outProtHdr.endingPacket = false;
+    outProtHdr.ackPacket = false;
     
     // If we are the first machine
     if (farAddr == 1) {
@@ -138,24 +141,20 @@ void ProtocolTest(int farAddr) {
         protocol->Send(1, 0, outProtHdr, outMailHdr, outPktHdr, data); 
 
         // Wait for the first message from the other machine
-        protocol->Receive(0, &inProtHdr, &inMailHdr, &inPktHdr, buffer);
+        protocol->Receive(farAddr, 0, &inProtHdr, &inMailHdr, &inPktHdr, buffer);
         printf("Got \"%s\" from %d, box %d, ack %d\n",buffer,inPktHdr.from,inMailHdr.from,inProtHdr.ackNum);
         fflush(stdout);
     } 
     else 
     {
         // Wait for the first message from the other machine
-        protocol->Receive(0,  &inProtHdr, &inMailHdr, &inPktHdr, buffer);
+        protocol->Receive(farAddr, 0,  &inProtHdr, &inMailHdr, &inPktHdr, buffer);
         printf("Got \"%s\" from %d, box %d, ack %d\n",buffer,inPktHdr.from,inMailHdr.from, inProtHdr.ackNum);
         fflush(stdout);
 
         // Send the first message
-        printf("Before send\n");
         protocol->Send(1, 0, outProtHdr, outMailHdr, outPktHdr, data);
-        printf("After send\n");
     }
-
-    // printf("Machine %d finishing\n", (farAddr == 1) ? 0 : 1);
     
     interrupt->Halt();
 }
