@@ -45,7 +45,7 @@ Protocol::Protocol(NetworkAddress netAddr, NetworkAddress farAddr, int reliabili
     connState = new ConnexionState(false, false, false, false, false, farAddr);
 
     Thread *t1 = new Thread("Seek net worker");
-    t1->Fork(x, (int)this);
+    t1->Fork(SeekNetHelper, (int)this);
 
     Thread *t2 = new Thread("Check Ack worker");
     t2->Fork(CheckAckHelper, (int)this);
@@ -81,6 +81,7 @@ void Protocol::SeekNet()
     MailHeader mailHdr;
     char *buffer = new char[MaxPacketSize];
 
+    DEBUG('n', "Starting seekNet to receive from %d \n", connState->to);
     for (;;) {        // first, wait for a message
         if ((connState->connFailed || connState->connEnded) && pendingPacket == NULL && pendingAckPacket == NULL)
         {
