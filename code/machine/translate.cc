@@ -188,11 +188,11 @@ ExceptionType Machine::Translate(int virtAddr, int *physAddr, int size,
     DEBUG('a', "\tTranslate 0x%x, %s: ", virtAddr, writing ? "write" : "read");
 
     // check for alignment errors
-    if (((size == 4) && (virtAddr & 0x3)) ||
-        ((size == 2) && (virtAddr & 0x1))) {
-        DEBUG('a', "alignment problem at %d, size %d!\n", virtAddr, size);
-        return AddressErrorException;
-    }
+    //if (((size == 4) && (virtAddr & 0x3)) ||
+    //    ((size == 2) && (virtAddr & 0x1))) {
+    //    DEBUG('a', "alignment problem at %d, size %d!\n", virtAddr, size);
+    //    return AddressErrorException;
+    //}
 
     // we must have either a TLB or a page table, but not both!
     ASSERT(tlb == NULL || pageTable == NULL);

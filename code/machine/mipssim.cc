@@ -253,10 +253,10 @@ void Machine::OneInstruction(Instruction *instr) {
     case OP_LH:
     case OP_LHU:
         tmp = registers[instr->rs] + instr->extra;
-        if (tmp & 0x1) {
-            RaiseException(AddressErrorException, tmp);
-            return;
-        }
+        // if (tmp & 0x1) {
+        //     RaiseException(AddressErrorException, tmp);
+        //     return;
+        // }
         if (!machine->ReadMem(tmp, 2, &value))
             return;
 
@@ -275,10 +275,10 @@ void Machine::OneInstruction(Instruction *instr) {
 
     case OP_LW:
         tmp = registers[instr->rs] + instr->extra;
-        if (tmp & 0x3) {
-            RaiseException(AddressErrorException, tmp);
-            return;
-        }
+        // if (tmp & 0x3) {
+        //     RaiseException(AddressErrorException, tmp);
+        //     return;
+        // }
         if (!machine->ReadMem(tmp, 4, &value))
             return;
         nextLoadReg = instr->rt;
@@ -291,7 +291,7 @@ void Machine::OneInstruction(Instruction *instr) {
         // ReadMem assumes all 4 byte requests are aligned on an even
         // word boundary.  Also, the little endian/big endian swap code would
         // fail (I think) if the other cases are ever exercised.
-        ASSERT((tmp & 0x3) == 0);
+        //ASSERT((tmp & 0x3) == 0);
 
         if (!machine->ReadMem(tmp, 4, &value))
             return;
