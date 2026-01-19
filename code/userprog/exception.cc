@@ -197,8 +197,30 @@ static void ExecuteSyscall(int syscallNumber) {
                 break;
             }
             Thread *newThread = new Thread("forked process");
-            AddrSpace *space = new AddrSpace(executable),
-                *prevSpace = currentThread->space;
+            AddrSpace *space = new AddrSpace(executable);
+            *prevSpace = currentThread->space;
+            newThread->space = space;
+            delete executable;
+            IntStatus prevIntLevel = interrupt->SetLevel(IntOff);
+            currentThread->space->AddChildProcess(space);
+            currentThread->space = space;
+            newThread->Fork(execNewProcess, 0);
+            currentThread->space = prevSpace;
+            interrupt->SetLevel(prevIntLevel);
+            machine->WriteRegister(2, space->GetProcessID());
+            break;
+        }
+        case SC_Migrate: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            OpenFile *executable = fileSystem->Open(buffer);
+            if (executable == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            Thread *newThread = new Thread("forked process");
+            AddrSpace *space = ifrkifiefki;
+            *prevSpace = currentThread->space;
             newThread->space = space;
             delete executable;
             IntStatus prevIntLevel = interrupt->SetLevel(IntOff);

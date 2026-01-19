@@ -43,10 +43,12 @@ class ProtocolPacket {
  */
 class ConnexionState {
     public :
-        ConnexionState(bool connEsta, bool connEnd, bool connFail, NetworkAddress farAddr);
+        ConnexionState(bool connStart, bool connEsta, bool connStop, bool connEnd, bool connFail, NetworkAddress farAddr);
 
+        bool connIsStarting;
         bool connEstablished;
         bool connFailed;
+        bool connIsEnding;
         bool connEnded;
         NetworkAddress to;
 };

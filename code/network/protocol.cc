@@ -16,9 +16,11 @@ ProtocolPacket::ProtocolPacket(ProtocolHeader protH, MailHeader mailH, PacketHea
     bcopy(pData, data, protHdr.length);
 }
 
-ConnexionState::ConnexionState(bool connEsta, bool connEnd, bool connFail, NetworkAddress farAddr)
+ConnexionState::ConnexionState(bool connStart, bool connEsta, bool connStop, bool connEnd, bool connFail, NetworkAddress farAddr)
 {
+    connIsStarting = connStart;
     connEstablished = connEsta;
+    connIsEnding = connStop;
     connEnded = connEnd;
     connFailed = connFail;
     to = farAddr;
@@ -39,10 +41,11 @@ Protocol::Protocol(NetworkAddress netAddr, NetworkAddress farAddr, int reliabili
 
     pendingPacket = NULL;
     pendingAckPacket = NULL;
-    connState = new ConnexionState(false, false, false, farAddr);
+    DEBUG('n', "On the machine %d trying to send to %d\n", netAddr, farAddr);
+    connState = new ConnexionState(false, false, false, false, false, farAddr);
 
     Thread *t1 = new Thread("Seek net worker");
-    t1->Fork(SeekNetHelper, (int)this);
+    t1->Fork(x, (int)this);
 
     Thread *t2 = new Thread("Check Ack worker");
     t2->Fork(CheckAckHelper, (int)this);
@@ -51,7 +54,6 @@ Protocol::Protocol(NetworkAddress netAddr, NetworkAddress farAddr, int reliabili
     t3->Fork(StartConnHelper, (int)this);
 
     interrupt->Schedule(CheckAckActivate, (int)this, NetworkTime, NetworkRecvInt);
-    waitConnection->P();
 }
 
 Protocol::~Protocol() 
@@ -109,8 +111,33 @@ void Protocol::SeekNet()
         }
         else if (protHdr.startingPacket || protHdr.endingPacket)
         {
-            DEBUG('n', "Received starting/ending packet from %d, sending ACK to him\n", pktHdr.from);
             SendAck(pktHdr, protHdr, mailHdr);
+            if (protHdr.startingPacket)
+            {
+                DEBUG('n', "Received starting packet from %d, sent ACK to him\n", pktHdr.from);
+                if (!connState->connIsStarting)
+                {
+                    connState->connIsStarting = true;
+                }
+                else
+                {
+                    connState->connEstablished = true;
+                    waitConnection->V();
+                }
+            }
+            else
+            {
+                DEBUG('n', "Received ending packet from %d, sent ACK to him\n", pktHdr.from);
+                if (!connState->connIsEnding)
+                {
+                    connState->connIsEnding = true;
+                }
+                else
+                {
+                    connState->connEnded = true;
+                    waitConnection->V();
+                }
+            }
         }
         else 
         {
@@ -122,9 +149,14 @@ void Protocol::SeekNet()
 
 void Protocol::Receive(NetworkAddress farAddr, int box, ProtocolHeader *protHdr, MailHeader *mailHdr, PacketHeader *pktHdr, char *data) 
 {
+    if (connState->connIsStarting || connState->connIsEnding)
+    {
+        DEBUG('n', "In the middle of a starting/ending operation, not receiving packets for the use for now\n");
+        waitConnection->P();
+    }
     if (connState->connEnded || connState->connFailed)
     {
-        DEBUG('n', "The connexion is deprecated, not receiving packets anymore\n");
+        DEBUG('n', "The connexion is deprecated, not receiving packets for the user anymore\n");
         return;
     }
 
@@ -135,6 +167,11 @@ void Protocol::Receive(NetworkAddress farAddr, int box, ProtocolHeader *protHdr,
 
 void Protocol::Send(int boxFrom, int boxTo, ProtocolHeader protHdr, MailHeader mailHdr, PacketHeader pktHdr, const char *data) 
 {
+    if (connState->connIsStarting || connState->connIsEnding)
+    {
+        DEBUG('n', "In the middle of a starting/ending operation, not sending packets for now\n");
+        waitConnection->P();
+    }
     if (connState->connEnded || connState->connFailed)
     {
         DEBUG('n', "The connexion is deprecated, not sending packets anymore\n");
@@ -200,6 +237,7 @@ void Protocol::SendStartingPacket()
 
     // Initialize the headers properly
     pktStHdr.to = connState->to;
+    DEBUG('n', "Trying to send to %d the starting packet\n", pktStHdr.to);
 
     protStHdr.ackNum = GetAckNum();
     protStHdr.reemNum = 0;
@@ -224,7 +262,15 @@ void Protocol::SendStartingPacket()
     if (pendingPacket->protHdr.ackReceived)
     {
         DEBUG('n', "Connection with %d is established\n", connState->to);
-        connState->connEstablished = true;
+        if(!connState->connIsStarting)
+        {
+            connState->connIsStarting = true;
+        }
+        else
+        {
+            connState->connEstablished = true;
+            waitConnection->V();
+        }
     }
     else
     {
@@ -272,7 +318,15 @@ void Protocol::SendEndingPacket()
     {
         DEBUG('n', "Ack packet for the ending connexion packet not receive, ending connexion\n");
     }
-    connState->connEnded = true;
+    if (!connState->connIsEnding)
+    {
+        connState->connEnded = true;
+    }
+    else
+    {
+        connState->connEnded = true;
+        waitConnection->V();
+    }
     delete pendingPacket;
     pendingPacket = NULL;
 
@@ -365,13 +419,14 @@ void Protocol::EndConnection()
     {
         if (connState->connFailed)
         {
-            connState->connEnded = true;
+            connState->connIsEnding = true;
         }
         else
         {
             SendEndingPacket();
         }
     }
+    waitConnection->V();
 }
 
 int Protocol::GetAckNum() 
