@@ -265,6 +265,70 @@ Sbrk:
 	j	$31
 	.end Sbrk
 
+	.globl GetCurrentWorkingDirectory
+	.ent	GetCurrentWorkingDirectory
+GetCurrentWorkingDirectory:
+	addiu $2,$0,SC_GetCurrentWorkingDirectory
+	syscall
+	j	$31
+	.end GetCurrentWorkingDirectory
+
+	.globl SetCurrentWorkingDirectory
+	.ent	SetCurrentWorkingDirectory
+SetCurrentWorkingDirectory:
+	addiu $2,$0,SC_SetCurrentWorkingDirectory
+	syscall
+	j	$31
+	.end SetCurrentWorkingDirectory
+
+	.globl Seek
+	.ent	Seek
+Seek:
+	addiu $2,$0,SC_Seek
+	syscall
+	j	$31
+	.end Seek
+
+	.globl CreateDirectory
+	.ent	CreateDirectory
+CreateDirectory:
+	addiu $2,$0,SC_CreateDirectory
+	syscall
+	j	$31
+	.end CreateDirectory
+
+	.globl Remove
+	.ent	Remove
+Remove:
+	addiu $2,$0,SC_Remove
+	syscall
+	j	$31
+	.end Remove
+
+	.globl Tell
+	.ent	Tell
+Tell:
+	addiu $2,$0,SC_Tell
+	syscall
+	j	$31
+	.end Tell
+
+	.globl GetFileLength
+	.ent	GetFileLength
+GetFileLength:
+	addiu $2,$0,SC_GetFileLength
+	syscall
+	j	$31
+	.end GetFileLength
+
+	.globl AsynchGetChar
+	.ent	AsynchGetChar
+AsynchGetChar:
+	addiu $2,$0,SC_AsynchGetChar
+	syscall
+	j	$31
+	.end AsynchGetChar
+
 /* dummy function to keep gcc happy */
         .globl  __main
         .ent    __main

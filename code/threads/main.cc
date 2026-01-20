@@ -57,6 +57,7 @@
 
 extern void ThreadTest(void),
     Copy(const char *unixFile, const char *nachosFile);
+extern void MakeDirectory(char *name);
 extern void Print(char *file), PerformanceTest(void);
 extern void StartProcess(char *file), ConsoleTest(char *in, char *out);
 extern void SynchConsoleTest(char *in, char *out);
@@ -130,13 +131,19 @@ int main(int argc, char **argv) {
             ASSERT(argc > 2);
             Copy(*(argv + 1), *(argv + 2));
             argCount = 3;
+        } else if (!strcmp(*argv, "-md")) { // make directory
+            ASSERT(argc > 1);
+            MakeDirectory(*(argv + 1));
+            argCount = 2;
         } else if (!strcmp(*argv, "-p")) { // print a Nachos file
             ASSERT(argc > 1);
             Print(*(argv + 1));
             argCount = 2;
         } else if (!strcmp(*argv, "-r")) { // remove Nachos file
             ASSERT(argc > 1);
-            fileSystem->Remove(*(argv + 1));
+            if (!fileSystem->Remove(*(argv + 1))) {
+	            printf("Remove: unable to remove %s\n", *(argv + 1));
+            }
             argCount = 2;
         } else if (!strcmp(*argv, "-l")) { // list Nachos directory
             fileSystem->List();

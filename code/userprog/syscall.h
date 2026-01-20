@@ -44,6 +44,14 @@
 #define SC_SemaphoreV 23
 #define SC_ForkExec 24
 #define SC_Sbrk 25
+#define SC_GetCurrentWorkingDirectory 26
+#define SC_SetCurrentWorkingDirectory 27
+#define SC_Seek 28
+#define SC_CreateDirectory 29
+#define SC_Remove 30
+#define SC_Tell 31
+#define SC_GetFileLength 32
+#define SC_AsynchGetChar 34
 
 #ifdef IN_USER_MODE
 
@@ -104,6 +112,7 @@ typedef int OpenFileId;
 #define ConsoleOutput 1
 
 /* Create a Nachos file, with "name" */
+// explanation : function sign changed, returns 0 on success, -1 on failure
 void Create(char *name);
 
 /* Open the Nachos file "name", and return an "OpenFileId" that can
@@ -112,7 +121,8 @@ void Create(char *name);
 OpenFileId Open(char *name);
 
 /* Write "size" bytes from "buffer" to the open file. */
-void Write(char *buffer, int size, OpenFileId id);
+// explanation : function sign changed, returns nb of written bytes or -1 on failure
+int Write(char *buffer, int size, OpenFileId id);
 
 /* Read "size" bytes from the open file into "buffer".
  * Return the number of bytes actually read -- if the open file isn't
@@ -122,8 +132,18 @@ void Write(char *buffer, int size, OpenFileId id);
  */
 int Read(char *buffer, int size, OpenFileId id);
 
+int Seek(OpenFileId id, int position);
+
+int Tell(OpenFileId id);
+
+int GetFileLength(OpenFileId id);
+
 /* Close the file, we're done reading and writing to it. */
 void Close(OpenFileId id);
+
+int CreateDirectory(char *name);
+
+int Remove(char *name);
 
 /* User-level thread operations: Fork and Yield.  To allow multiple
  * threads to run within a user program.
@@ -146,6 +166,8 @@ void PutChar(char c);
 /* Read a character from standard input.
  */
 int GetChar(void);
+
+int AsynchGetChar(void);
 
 /* Read at most one less than size characters from standard input and store them
  * into the buffer pointed to by s. Reading stops after an EOF or a newline. If a
@@ -205,6 +227,10 @@ SpaceId ForkExec(char *s);
  * Allocate n new frames of physical memory for the current process running
  */
 void *Sbrk(int n);
+
+void GetCurrentWorkingDirectory(char *dir);
+
+int SetCurrentWorkingDirectory(const char *dir);
 
 #endif // IN_USER_MODE
 

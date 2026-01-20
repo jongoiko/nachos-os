@@ -21,7 +21,7 @@
 #include "synch.h"
 #include <vector>
 
-#define UserStackSize 256 // increase this as necessary!
+#define UserStackSize 32768 // increase this as necessary!
 
 // Structure to store information about the termination of thread : used for joining
 typedef struct _ThreadStateInfo {
@@ -72,6 +72,13 @@ class AddrSpace {
 
     int Sbrk(unsigned int n);
 
+    const char* GetCurrentWorkingDirectory();
+    void SetCurrentWorkingDirectory(const char *dir);
+        // to connect user and kernel. user -> only fd, kernel -> OpenFile pointer
+    // addOpenFile used in Open
+    // GetOpenFile used in Read/Write for file descriptor
+    // CloseOpenFile used in Close
+
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
     // for now!
@@ -98,6 +105,18 @@ class AddrSpace {
     unsigned int brk;
     // currently doing the memory allocation
     Semaphore *brkLock;
+    const char *currentWorkingDirectory;
+    Semaphore *currentWorkingDirectoryLock;
 };
 
 #endif // ADDRSPACE_H
+
+/*
+draft :
+so to implement open syscall, we need to find a free slot in the openFilesArr,
+add the OpenFile pointer to that slot using AddOpenFile, and return the file descriptor.
+
+if i want to do fd0 input and fd1 output, i have to treat index 0 and 1 differently,
+
+*/
+

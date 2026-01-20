@@ -54,6 +54,8 @@
 // WATCH OUT IF THIS ISN'T BIG ENOUGH!!!!!
 #define StackSize (4 * 1024) // in words
 
+#define MAX_OPEN_FILES 10
+
 // Thread state
 enum ThreadStatus { JUST_CREATED, RUNNING, READY, BLOCKED };
 
@@ -100,6 +102,14 @@ class Thread {
     const char *getName() { return (name); }
     void Print() { printf("%s, ", name); }
 
+    int AddOpenFile(OpenFile* f);     // returns fd or -1 , finds a free slot in openFilesArr and adds the OpenFile pointer
+    OpenFile* GetOpenFile(int fd);    // returns pointer or NULL , finds the OpenFile pointer associated
+                                      // with the file descriptor to read/write
+    int CloseOpenFile(int fd);        // 0 ok, -1 error ,
+                                      // removes the OpenFile pointer associated with the file descriptor
+
+    bool isFD0Console;
+    bool isFD1Console;
   private:
     // some of the private data for this class is listed above
 
@@ -128,6 +138,11 @@ class Thread {
     int threadStackID;
     int threadID;
 #endif
+
+    // added for step 5, action 2,
+    // file descriptor management
+    OpenFile* openFilesArr[MAX_OPEN_FILES];
+    BitMap* openFileMap;
 };
 
 // Magical machine-dependent routines, defined in switch.s
