@@ -58,6 +58,7 @@ unsigned int DG_GetTicksMs()
 static unsigned short toDoomKey(int key) {
     switch (key) {
         case '\n': return KEY_ENTER; break;
+        case 'x': return KEY_ESCAPE; break;
         case 'w': return KEY_UPARROW; break;
         case 'a': return KEY_LEFTARROW; break;
         case 's': return KEY_DOWNARROW; break;
