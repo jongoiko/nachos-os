@@ -120,6 +120,15 @@ class PostOffice {
     void PostalDelivery();	// Wait for incoming messages, 
 				// and then put them in the correct mailbox
 
+    /**
+     *  
+     */  
+    PacketHeader GetDelivery(char *data);
+    /**
+     * 
+     */
+    void DoDelivery(MailHeader mailHdr, PacketHeader pktHdr, char *data);
+
     void PacketSent();		// Interrupt handler, called when outgoing 
 				// packet has been put on network; next 
 				// packet can now be sent
@@ -128,8 +137,10 @@ class PostOffice {
 				// off of network (i.e., time to call 
 				// PostalDelivery)
 
-  private:
+  public:
     Network *network;		// Physical network connection
+    
+  private:
     NetworkAddress netAddr;	// Network address of this machine
     MailBox *boxes;		// Table of mail boxes to hold incoming mail
     int numBoxes;		// Number of mail boxes

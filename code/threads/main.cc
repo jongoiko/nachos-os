@@ -63,6 +63,7 @@ extern void SynchConsoleTest(char *in, char *out);
 extern void MailTest(int networkID);
 extern void ProducerConsumerTest();
 extern void RingTest(int networkID);
+extern void ProtocolTest(int networkID);
 
 //----------------------------------------------------------------------
 // main
@@ -152,7 +153,8 @@ int main(int argc, char **argv) {
             // to give the user time to
             // start up another nachos
             // MailTest(atoi(*(argv + 1)));
-            RingTest(atoi(*(argv + 1)));
+            // RingTest(atoi(*(argv + 1)));
+            ProtocolTest(atoi(*(argv + 1)));
             argCount = 2;
         }
 #endif // NETWORK
