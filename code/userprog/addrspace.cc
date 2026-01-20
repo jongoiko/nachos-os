@@ -89,11 +89,13 @@ AddrSpace::AddrSpace(OpenFile *executable){
     th_counter = 0;
 
     openFileMap = new BitMap(MAX_OPEN_FILES);
-    openFileMap[0] = 1;
-    openFileMap[1] = 1;
+
     for (i = 0; i < MAX_OPEN_FILES; i++) {
         openFilesArr[i] = NULL;
     }
+
+    openFileMap->Mark(0);
+    openFileMap->Mark(1);
 
     executable->ReadAt((char *)&noffH, sizeof(noffH), 0);
     if ((noffH.noffMagic != NOFFMAGIC) &&

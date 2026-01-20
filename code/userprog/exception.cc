@@ -241,7 +241,7 @@ static void ExecuteSyscall(int syscallNumber) {
                 machine->WriteRegister(2, total);
             }
             break;
-
+        }
 
 
         case SC_Write: {
