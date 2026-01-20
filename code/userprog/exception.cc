@@ -139,8 +139,13 @@ static void ExecuteSyscall(int syscallNumber) {
             char buffer[MAX_STRING_SIZE];
             copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
             buffer[MAX_STRING_SIZE - 1] = '\0';
-            int result = fileSystem->Create(buffer);
-            machine->WriteRegister(2, result);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            int result = fileSystem->Create(dirPath->c_str());
+            machine->WriteRegister(2, result ? 0 : -1);
             break;
         }
 
@@ -148,8 +153,12 @@ static void ExecuteSyscall(int syscallNumber) {
             char buffer[MAX_STRING_SIZE];
             copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
             buffer[MAX_STRING_SIZE - 1] = '\0';
-
-            OpenFile *f = fileSystem->Open(buffer);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            OpenFile *f = fileSystem->Open(dirPath->c_str());
             int fd = currentThread->space->AddOpenFile(f);
             if (fd < 0) { // user can open fd0 and fd1
                 delete f;
@@ -158,270 +167,161 @@ static void ExecuteSyscall(int syscallNumber) {
             break;
         }
 
-// case SC_Read: {
-//     int userAddr = arg1;
-//     int n_bytes = arg2; // nb of bytes
-//     int fd = arg3;
-
-//     if (n_bytes < 0) {
-//         machine->WriteRegister(2, -1);
-//         break;
-//     }
-
-//     OpenFile *f = currentThread->space->GetOpenFile(fd);
-// 		// file exists check here
-
-//     char kbuf[BUFF_SIZE];
-//     int total = 0;
-//     bool memError = false;
 
 
-//     while (total < n_bytes && !memError) {
-//         int want = n_bytes - total;
-//         if (want > BUFF_SIZE) {
-//             machine->WriteMem(userAddr + i, 1, ch);
-//             count++;
-//             }
-//             machine->WriteRegister(2, count);
-//             break;
-//             }
 
-//     while (total < n_bytes && !memError) {
-//         int want = n_bytes - total;
-//         if (want > BUFF_SIZE) {
-//             want = BUFF_SIZE;
-//         }
+        case SC_Read: {
+            int userAddr = arg1;
+            int n_bytes = arg2; // nb of bytes
+            int fd = arg3;
 
-//         int got = f->Read(kbuf, want);
-
-//         if (got < 0) { // I/O error 
-//             machine->WriteRegister(2, -1);
-//             break;
-//         }
-//         if (got == 0) { // EOF
-//             break;
-//         }
-
-//         for (int i = 0; i < got; i++) {
-//             int ok = machine->WriteMem(userAddr + total + i, 1,
-//                                        (int)(unsigned char)kbuf[i]);
-//             if (!ok) {
-//                 machine->WriteRegister(2, -1);
-//                 memError = true;
-//                 break;
-//             }
-//         }
-
-//         if (!memError) {
-//             total += got;
-//         }
-//     }
-
-//     if (!memError && machine->ReadRegister(2) != -1) {
-//         machine->WriteRegister(2, total);
-//     }
-//     break;
-//}
-
-case SC_Read: {
-    int userAddr = arg1;
-    int n_bytes = arg2; // nb of bytes
-    int fd = arg3;
-
-    if (n_bytes < 0) {
-        machine->WriteRegister(2, -1);
-        break;
-    }
-
-    // fd0 = stdin
-    if (fd == 0) {
-        int count = 0;
-        bool memError = false;
-        for (int i = 0; i < n_bytes; i++) {
-            int ch = synchConsole->SynchGetChar();
-            if (ch == EOF) break;
-
-            int ok = machine->WriteMem(userAddr + i, 1, ch);
-            if (!ok) {
+            if (n_bytes < 0) {
                 machine->WriteRegister(2, -1);
-                memError = true;
                 break;
             }
-            count++;
-        }
 
-        if (!memError) machine->WriteRegister(2, count);
-        break;
-    }
+            // fd0 = stdin
+            if (fd == 0) {
+                int count = 0;
+                bool memError = false;
+                for (int i = 0; i < n_bytes; i++) {
+                    int ch = synchConsole->SynchGetChar();
+                    if (ch == EOF) break;
 
-    OpenFile *f = currentThread->space->GetOpenFile(fd);
-    if (f == NULL) {
-        machine->WriteRegister(2, -1);
-        break;
-    }
+                    int ok = machine->WriteMem(userAddr + i, 1, ch);
+                    if (!ok) {
+                        machine->WriteRegister(2, -1);
+                        memError = true;
+                        break;
+                    }
+                    count++;
+                }
 
-    char kbuf[BUFF_SIZE];
-    int total = 0;
-    bool memError = false;
-
-    while (total < n_bytes && !memError) {
-        int want = n_bytes - total;
-        if (want > BUFF_SIZE) want = BUFF_SIZE;
-
-        int got = f->Read(kbuf, want);
-        if (got < 0) { // I/O error
-            machine->WriteRegister(2, -1);
-            break;
-        }
-        if (got == 0) { // EOF
-            break;
-        }
-
-        for (int i = 0; i < got; i++) {
-            int ok = machine->WriteMem(userAddr + total + i, 1,
-                                       (int)(unsigned char)kbuf[i]);
-            if (!ok) {
-                machine->WriteRegister(2, -1);
-                memError = true;
+                if (!memError) machine->WriteRegister(2, count);
                 break;
             }
-        }
 
-        if (!memError) total += got;
-    }
+            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            if (f == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
 
-    if (!memError && machine->ReadRegister(2) != -1) {
-        machine->WriteRegister(2, total);
-    }
-    break;
-}
+            char kbuf[BUFF_SIZE];
+            int total = 0;
+            bool memError = false;
 
+            while (total < n_bytes && !memError) {
+                int want = n_bytes - total;
+                if (want > BUFF_SIZE) want = BUFF_SIZE;
 
-// int Write(char *buffer, int size, OpenFileId id);
-// args: arg1=user buffer, arg2=size, arg3=fd
-// returns: bytes written in r2, or -1 on error
-        // case SC_Write: {
-        //     int userAddr = arg1;
-        //     int size = arg2;
-        //     int fd = arg3;
+                int got = f->Read(kbuf, want);
+                if (got < 0) { // I/O error
+                    machine->WriteRegister(2, -1);
+                    break;
+                }
+                if (got == 0) { // EOF
+                    break;
+                }
 
-        //     if (size < 0) {
-        //         machine->WriteRegister(2, -1);
-        //         break;
-        //     }
+                for (int i = 0; i < got; i++) {
+                    int ok = machine->WriteMem(userAddr + total + i, 1,
+                                            (int)(unsigned char)kbuf[i]);
+                    if (!ok) {
+                        machine->WriteRegister(2, -1);
+                        memError = true;
+                        break;
+                    }
+                }
 
-        //     OpenFile *f = currentThread->space->GetOpenFile(fd);
-        //     if (f == NULL) {
-        //         machine->WriteRegister(2, -1);
-        //         break;
-        //     }
+                if (!memError) total += got;
+            }
 
-        //     int total = 0;
-        //     const int CHUNK = 128;
-        //     char kbuf[CHUNK];
-
-        //     while (total < size) {
-        //         int want = size - total;
-        //         if (want > CHUNK) want = CHUNK;
-
-        //         // copy user -> kernel buffer
-        //         for (int i = 0; i < want; i++) {
-        //             int tmp;
-        //             machine->ReadMem(userAddr + total + i, 1, &tmp);
-        //             kbuf[i] = (char)tmp;
-        //         }
-
-        //         int wrote = fileSystem->WriteToFile(f, kbuf, want);
-        //         if (wrote < 0) {   // if your impl never returns <0, you can drop this
-        //             machine->WriteRegister(2, -1);
-        //             break;
-        //         }
-        //         if (wrote == 0) {  // avoid infinite loop
-        //             break;
-        //         }
-
-        //         total += wrote;
-        //     }
-
-        //     machine->WriteRegister(2, total);
-        //     break;
-        // }
+            if (!memError && machine->ReadRegister(2) != -1) {
+                machine->WriteRegister(2, total);
+            }
+            break;
 
 
 
         case SC_Write: {
-    int userAddr = arg1;
-    int size     = arg2;
-    int fd       = arg3;
+            int userAddr = arg1;
+            int size = arg2;
+            int fd = arg3;
 
-    if (size < 0) {
-        machine->WriteRegister(2, -1);
-        break;
-    }
-
-    // fd1 = stdout
-    if (fd == 1) {
-        int count = 0;
-        bool memError = false;
-
-        for (int i = 0; i < size; i++) {
-            int tmp;
-            int ok = machine->ReadMem(userAddr + i, 1, &tmp);
-            if (!ok) {
+            if (size < 0) {
                 machine->WriteRegister(2, -1);
-                memError = true;
                 break;
             }
-            synchConsole->SynchPutChar((char)tmp);
-            count++;
-        }
 
-        if (!memError) machine->WriteRegister(2, count);
-        break;
-    }
+            // fd1 = stdout
+            if (fd == 1) {
+                int count = 0;
+                bool memError = false;
 
-    OpenFile *f = currentThread->space->GetOpenFile(fd);
-    if (f == NULL) {
-        machine->WriteRegister(2, -1);
-        break;
-    }
+                for (int i = 0; i < size; i++) {
+                    int tmp;
+                    int ok = machine->ReadMem(userAddr + i, 1, &tmp);
+                    if (!ok) {
+                        machine->WriteRegister(2, -1);
+                        memError = true;
+                        break;
+                    }
+                    synchConsole->SynchPutChar((char)tmp);
+                    count++;
+                }
 
-    char kbuf[BUFF_SIZE];
-    int total = 0;
-    bool memError = false;
+                if (!memError) machine->WriteRegister(2, count);
+                    break;
+            }
 
-    while (total < size && !memError) {
-        int want = size - total;
-        if (want > BUFF_SIZE) want = BUFF_SIZE;
-
-        for (int i = 0; i < want; i++) {
-            int tmp;
-            int ok = machine->ReadMem(userAddr + total + i, 1, &tmp);
-            if (!ok) {
+            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            if (f == NULL) {
                 machine->WriteRegister(2, -1);
-                memError = true;
                 break;
             }
-            kbuf[i] = (char)tmp;
-        }
 
-        if (memError) break;
+            char kbuf[BUFF_SIZE];
+            int total = 0;
+            bool memError = false;
 
-        int wrote = fileSystem->WriteToFile(f, kbuf, want);
-        if (wrote < 0) {
-            machine->WriteRegister(2, -1);
+            while (total < size && !memError) {
+                int want = size - total;
+                if (want > BUFF_SIZE){
+                    want = BUFF_SIZE;}
+
+                for (int i = 0; i < want; i++) {
+                    int tmp;
+                    int ok = machine->ReadMem(userAddr + total + i, 1, &tmp);
+                    if (!ok) {
+                        machine->WriteRegister(2, -1);
+                        memError = true;
+                        break;
+                    }
+                    kbuf[i] = (char)tmp;
+                }
+
+                if (memError) 
+                    {break;}
+
+                int wrote = fileSystem->WriteToFile(f, kbuf, want);
+                if (wrote < 0) {
+                    machine->WriteRegister(2, -1);
+                    break;
+                }
+                if (wrote == 0) 
+                    break;
+
+                total += wrote;
+            }
+
+            if (!memError && machine->ReadRegister(2) != -1) {
+                machine->WriteRegister(2, total);
+            }
             break;
         }
-        if (wrote == 0) break;
 
-        total += wrote;
-    }
 
-    if (!memError && machine->ReadRegister(2) != -1) {
-        machine->WriteRegister(2, total);
-    }
-    break;
-}
 
 
         case SC_Close: {
@@ -580,6 +480,61 @@ case SC_Read: {
             }
             currentThread->space->SetCurrentWorkingDirectory(dirPath->c_str());
             machine->WriteRegister(2, 0);
+            break;
+        }
+        case SC_Seek: {
+            int fd = arg1, position = arg2;
+            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            if (f == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            f->Seek(position);
+            machine->WriteRegister(2, 0);
+            break;
+        }
+        case SC_CreateDirectory: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            bool result = fileSystem->CreateDirectory(dirPath->c_str());
+            machine->WriteRegister(2, result ? 0 : -1);
+            break;
+        }
+        case SC_Remove: {
+            char buffer[MAX_STRING_SIZE];
+            copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            bool result = fileSystem->Remove(dirPath->c_str());
+            machine->WriteRegister(2, result ? 0 : -1);
+            break;
+        }
+        case SC_Tell: {
+            int fd = arg1;
+            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            if (f == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            machine->WriteRegister(2, f->seekPosition);
+            break;
+        }
+        case SC_GetFileLength: {
+            int fd = arg1;
+            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            if (f == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            machine->WriteRegister(2, f->Length());
             break;
         }
         default: {

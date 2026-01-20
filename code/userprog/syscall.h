@@ -46,6 +46,11 @@
 #define SC_Sbrk 25
 #define SC_GetCurrentWorkingDirectory 26
 #define SC_SetCurrentWorkingDirectory 27
+#define SC_Seek 28
+#define SC_CreateDirectory 29
+#define SC_Remove 30
+#define SC_Tell 31
+#define SC_GetFileLength 32
 
 #ifdef IN_USER_MODE
 
@@ -126,8 +131,18 @@ int Write(char *buffer, int size, OpenFileId id);
  */
 int Read(char *buffer, int size, OpenFileId id);
 
+int Seek(OpenFileId id, int position);
+
+int Tell(OpenFileId id);
+
+int GetFileLength(OpenFileId id);
+
 /* Close the file, we're done reading and writing to it. */
 void Close(OpenFileId id);
+
+int CreateDirectory(char *name);
+
+int Remove(char *name);
 
 /* User-level thread operations: Fork and Yield.  To allow multiple
  * threads to run within a user program.

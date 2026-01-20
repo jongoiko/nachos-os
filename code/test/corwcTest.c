@@ -37,6 +37,7 @@ int main() {
         return -1;
     }    else {
         PutString("the msg is written, gonna read\n");
+        Seek(fd, 0);
     }
 
     //test 4 : read from the file

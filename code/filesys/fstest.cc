@@ -21,7 +21,7 @@
 #include "stats.h"
 #include <cstdio>
 
-#define TransferSize 10 	// make it small, just to be difficult
+#define TransferSize 4096
 
 //----------------------------------------------------------------------
 // Copy
