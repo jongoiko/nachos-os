@@ -48,7 +48,7 @@ int main() {
         // return -1;
     }
     else {
-        PutString("Read was successful\n nb of bytes read : ");
+        PutString("Read was successful\nnb of bytes read : ");
         PutInt(bytesRead);
         PutString("\n");
     } // but how can i see what is in the buffer?
