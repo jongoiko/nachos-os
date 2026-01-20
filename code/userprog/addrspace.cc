@@ -20,6 +20,8 @@
 #include "noff.h"
 #include "system.h"
 #include "synch.h"
+#include "synchconsole.h"
+
 
 
 #include <strings.h> /* for bzero */
@@ -87,6 +89,8 @@ AddrSpace::AddrSpace(OpenFile *executable){
     th_counter = 0;
 
     openFileMap = new BitMap(MAX_OPEN_FILES);
+    openFileMap[0] = 1;
+    openFileMap[1] = 1;
     for (i = 0; i < MAX_OPEN_FILES; i++) {
         openFilesArr[i] = NULL;
     }
@@ -167,6 +171,7 @@ AddrSpace::AddrSpace(OpenFile *executable){
 
     currentWorkingDirectoryLock = new Semaphore("cwd lock", 1);
     currentWorkingDirectory = "/";
+
 }
 
 //----------------------------------------------------------------------
