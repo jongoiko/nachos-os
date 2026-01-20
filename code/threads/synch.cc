@@ -93,19 +93,17 @@ void Semaphore::V() {
 // Note -- without a correct implementation of Condition::Wait(),
 // the test case in the network assignment won't work!
 Lock::Lock(const char *debugName) {
-    sem = new Semaphore(debugName, 1);
+    name = debugName;
+    holder = NULL;
+    queue = new List;
+}
+
+bool Lock::isHeldByCurrentThread() {
+    return holder == currentThread;
 }
 
 Lock::~Lock() {
-    delete sem;
-}
-
-void Lock::Acquire() {
-    sem->P();
-}
-
-void Lock::Release() {
-    sem->V();
+    delete queue;
 }
 
 void Lock::Acquire() {

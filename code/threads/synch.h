@@ -80,8 +80,8 @@ class Lock {
 
   private:
     const char *name; // for debugging
-    // plus some other stuff you'll need to define
-    Semaphore *sem;
+    Thread *holder;
+    List *queue;      // threads waiting for the lock
 };
 
 // The following class defines a "condition variable".  A condition
