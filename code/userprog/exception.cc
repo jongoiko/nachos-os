@@ -298,6 +298,11 @@ static void ExecuteSyscall(int syscallNumber) {
             machine->WriteRegister(2, ch);
             break;
         }
+        case SC_AsynchGetChar: {
+            int ch = synchConsole->AsynchGetChar();
+            machine->WriteRegister(2, ch);
+            break;
+        }
         case SC_GetString: {
             char buffer[MAX_STRING_SIZE];
             synchConsole->SynchGetString(buffer, arg2);

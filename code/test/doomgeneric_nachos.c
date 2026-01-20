@@ -1,5 +1,8 @@
 #include "doomgeneric.h"
+#include "doomgeneric/doomgeneric/doomkeys.h"
 #include "syscall.h"
+
+#define EOF (-1)
 
 void DG_Init()
 {
@@ -27,7 +30,6 @@ static char screen[DOOMGENERIC_RESX * DOOMGENERIC_RESY];
 
 void DG_DrawFrame()
 {
-    PutString("\e[1;1H\e[2J");
     int index = 0;
     for (int i = 1; i < DOOMGENERIC_RESY - 1; i += 4) {
         for (int j = 1; j < DOOMGENERIC_RESX - 1; j += 2) {
@@ -39,6 +41,7 @@ void DG_DrawFrame()
         screen[index++] = '\n';
     }
     screen[index] = '\0';
+    PutString("\e[1;1H\e[2J"); // Clear screen.
     PutString(screen);
 }
 
@@ -52,10 +55,28 @@ unsigned int DG_GetTicksMs()
     return x += 100;
 }
 
+static unsigned short toDoomKey(int key) {
+    switch (key) {
+        case '\n': return KEY_ENTER; break;
+        case 'w': return KEY_UPARROW; break;
+        case 'a': return KEY_LEFTARROW; break;
+        case 's': return KEY_DOWNARROW; break;
+        case 'd': return KEY_RIGHTARROW; break;
+        case ' ': return KEY_USE; break;
+    }
+    return key;
+}
+
 int DG_GetKey(int* pressed, unsigned char* doomKey)
 {
-    *pressed = 0;
-    return 0;
+    int key = AsynchGetChar();
+    if (key == EOF) {
+        *pressed = 0;
+        return 0;
+    }
+    *pressed = 1;
+    *doomKey = toDoomKey(key);
+    return 1;
 }
 
 void DG_SetWindowTitle(const char *title)

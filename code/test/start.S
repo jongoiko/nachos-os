@@ -321,6 +321,14 @@ GetFileLength:
 	j	$31
 	.end GetFileLength
 
+	.globl AsynchGetChar
+	.ent	AsynchGetChar
+AsynchGetChar:
+	addiu $2,$0,SC_AsynchGetChar
+	syscall
+	j	$31
+	.end AsynchGetChar
+
 /* dummy function to keep gcc happy */
         .globl  __main
         .ent    __main
