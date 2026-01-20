@@ -88,15 +88,6 @@ AddrSpace::AddrSpace(OpenFile *executable){
     threads_done = new Semaphore("cond_th_count", 0);
     th_counter = 0;
 
-    openFileMap = new BitMap(MAX_OPEN_FILES);
-
-    for (i = 0; i < MAX_OPEN_FILES; i++) {
-        openFilesArr[i] = NULL;
-    }
-
-    openFileMap->Mark(0);
-    openFileMap->Mark(1);
-
     executable->ReadAt((char *)&noffH, sizeof(noffH), 0);
     if ((noffH.noffMagic != NOFFMAGIC) &&
         (WordToHost(noffH.noffMagic) == NOFFMAGIC))
@@ -115,7 +106,7 @@ AddrSpace::AddrSpace(OpenFile *executable){
     // at least until we have
     // virtual memory
 
-    const int numStacks = 4;
+    const int numStacks = 32;
     size += UserStackSize * numStacks;
     numPages = divRoundUp(size, PageSize);
     maxUserThreads = numStacks + 1;
@@ -189,13 +180,6 @@ AddrSpace::~AddrSpace() {
     delete threads_done;
     delete brkLock;
     delete currentWorkingDirectoryLock;
-
-    for (int i=0; i<MAX_OPEN_FILES; i++){
-        if (openFilesArr[i]){ // if the file is open 
-            delete openFilesArr[i];
-        }
-    }
-    delete openFileMap; // delete bitmap 
 
     // End of modification
 }
@@ -426,37 +410,4 @@ void AddrSpace::SetCurrentWorkingDirectory(const char *dir) {
     currentWorkingDirectoryLock->P();
     currentWorkingDirectory = dir;
     currentWorkingDirectoryLock->V();
-}
-int AddrSpace::AddOpenFile(OpenFile* f) {
-    if (f == NULL) return -1;
-
-    int fd = openFileMap->Find();
-    if (fd == -1) return -1;
-
-    openFilesArr[fd] = f;
-    return fd;
-}
-
-OpenFile* AddrSpace::GetOpenFile(int fd) { // check if it is set in bitmap too
-    if (fd < 0 || fd >= MAX_OPEN_FILES) {
-        return NULL;
-    }
-    if (!openFileMap->Test(fd)) {
-        return NULL;
-    }
-    return openFilesArr[fd];
-}
-
-int AddrSpace::CloseOpenFile(int fd) {
-    if (fd < 0 || fd >= MAX_OPEN_FILES) {
-        return -1;
-    }
-    if (!openFileMap->Test(fd)) {
-        return -1;
-    }
-
-    delete openFilesArr[fd];
-    openFilesArr[fd] = NULL;
-    openFileMap->Clear(fd);
-    return 0;
 }

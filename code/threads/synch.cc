@@ -92,13 +92,21 @@ void Semaphore::V() {
 // Dummy functions -- so we can compile our later assignments
 // Note -- without a correct implementation of Condition::Wait(),
 // the test case in the network assignment won't work!
-Lock::Lock(const char *debugName) {}
+Lock::Lock(const char *debugName) {
+    sem = new Semaphore(debugName, 1);
+}
 
-Lock::~Lock() {}
+Lock::~Lock() {
+    delete sem;
+}
 
-void Lock::Acquire() {}
+void Lock::Acquire() {
+    sem->P();
+}
 
-void Lock::Release() {}
+void Lock::Release() {
+    sem->V();
+}
 
 Condition::Condition(const char *debugName) {}
 

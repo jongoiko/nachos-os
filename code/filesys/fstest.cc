@@ -101,6 +101,7 @@ void Print(char *name) {
 	for (i = 0; i < amountRead; i++)
 	    printf("%c", buffer[i]);
     delete [] buffer;
+    fflush(stdout);
 
     delete openFile;		// close the Nachos file
     return;

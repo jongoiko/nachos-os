@@ -159,7 +159,7 @@ static void ExecuteSyscall(int syscallNumber) {
                 break;
             }
             OpenFile *f = fileSystem->Open(dirPath->c_str());
-            int fd = currentThread->space->AddOpenFile(f);
+            int fd = currentThread->AddOpenFile(f);
             if (fd < 0) { // user can open fd0 and fd1
                 delete f;
             }
@@ -181,7 +181,7 @@ static void ExecuteSyscall(int syscallNumber) {
             }
 
             // fd0 = stdin
-            if (fd == 0) {
+            if (fd == 0 && currentThread->isFD0Console) {
                 int count = 0;
                 bool memError = false;
                 for (int i = 0; i < n_bytes; i++) {
@@ -201,7 +201,7 @@ static void ExecuteSyscall(int syscallNumber) {
                 break;
             }
 
-            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            OpenFile *f = currentThread->GetOpenFile(fd);
             if (f == NULL) {
                 machine->WriteRegister(2, -1);
                 break;
@@ -255,7 +255,7 @@ static void ExecuteSyscall(int syscallNumber) {
             }
 
             // fd1 = stdout
-            if (fd == 1) {
+            if (fd == 1 && currentThread->isFD1Console) {
                 int count = 0;
                 bool memError = false;
 
@@ -275,7 +275,7 @@ static void ExecuteSyscall(int syscallNumber) {
                     break;
             }
 
-            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            OpenFile *f = currentThread->GetOpenFile(fd);
             if (f == NULL) {
                 machine->WriteRegister(2, -1);
                 break;
@@ -326,7 +326,7 @@ static void ExecuteSyscall(int syscallNumber) {
 
         case SC_Close: {
             int fd = arg1;
-            int result = currentThread->space->CloseOpenFile(fd);
+            int result = currentThread->CloseOpenFile(fd);
             machine->WriteRegister(2, result);
             break;
         }
@@ -484,7 +484,7 @@ static void ExecuteSyscall(int syscallNumber) {
         }
         case SC_Seek: {
             int fd = arg1, position = arg2;
-            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            OpenFile *f = currentThread->GetOpenFile(fd);
             if (f == NULL) {
                 machine->WriteRegister(2, -1);
                 break;
@@ -519,7 +519,7 @@ static void ExecuteSyscall(int syscallNumber) {
         }
         case SC_Tell: {
             int fd = arg1;
-            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            OpenFile *f = currentThread->GetOpenFile(fd);
             if (f == NULL) {
                 machine->WriteRegister(2, -1);
                 break;
@@ -529,7 +529,7 @@ static void ExecuteSyscall(int syscallNumber) {
         }
         case SC_GetFileLength: {
             int fd = arg1;
-            OpenFile *f = currentThread->space->GetOpenFile(fd);
+            OpenFile *f = currentThread->GetOpenFile(fd);
             if (f == NULL) {
                 machine->WriteRegister(2, -1);
                 break;

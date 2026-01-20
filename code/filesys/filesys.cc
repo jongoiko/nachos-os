@@ -84,6 +84,11 @@ FileSystem::FileSystem(bool format)
     ASSERT(sizeof(FileHeader) == SectorSize);
     DEBUG('f', "Initializing the file system.\n");
     DEBUG('f', "Maximum file size is %u bytes.\n", FileHeader::MaximumFileSizeBytes());
+    lock = new Semaphore("global file system semaphore", 1);
+    for (int i = 0; i < MAX_SYSTEM_OPEN_FILES; i++) {
+        openFiles[i] = NULL;
+        refcounts[i] = 0;
+    }
     if (format) {
         BitMap *freeMap = new BitMap(NumSectors);
         Directory *directory = new Directory(NumDirEntries);
@@ -210,11 +215,13 @@ FileSystem::CreateFileOrDirectory(const char *name, int initialSize, bool isDire
     int sector;
     bool success;
 
+    lock->P();
     directory = new Directory(NumDirEntries);
     char *fileName;
     int parentDirSector;
     OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
     if (parentDirFile == NULL) {
+        lock->V();
         return FALSE;
     }
     directory->FetchFrom(parentDirFile);
@@ -256,6 +263,7 @@ FileSystem::CreateFileOrDirectory(const char *name, int initialSize, bool isDire
         delete freeMap;
     }
     delete directory;
+    lock->V();
     return success;
 }
 
@@ -310,6 +318,33 @@ FileSystem::CreateDirectory(const char *name) {
 //	"name" -- the text name of the file to be opened
 //----------------------------------------------------------------------
 
+// If a file with header sector "sector" is open, return its index in the table,
+// otherwise -1.
+int FileSystem::SearchOpenFileWithSector(int sector) {
+    lock->P();
+    for (int i = 0; i < MAX_SYSTEM_OPEN_FILES; i++) {
+        if (openFiles[i] && openFiles[i]->headerSector == sector) {
+            lock->V();
+            return i;
+        }
+    }
+    lock->V();
+    return -1;
+}
+
+int FileSystem::AddOpenFile(OpenFile *file) {
+    lock->P();
+    for (int i = 0; i < MAX_SYSTEM_OPEN_FILES; i++) {
+        if (!openFiles[i]) {
+            openFiles[i] = file;
+            lock->V();
+            return i;
+        }
+    }
+    lock->V();
+    return -1;
+}
+
 OpenFile *FileSystem::Open(const char *name)
 { 
     Directory *directory = new Directory(NumDirEntries);
@@ -325,17 +360,49 @@ OpenFile *FileSystem::Open(const char *name)
     DEBUG('f', "Opening file %s\n", name);
     int sector = directory->Find(fileName); 
     if (sector >= 0) {
-        FileHeader *hdr = new FileHeader();
-        hdr->FetchFrom(sector);
-        if (!hdr->isDirectory) {
-            // Name was found in directory and is a file
-	        openFile = new OpenFile(sector);
+        int index = SearchOpenFileWithSector(sector);
+        if (index >= 0) {
+            DEBUG('f', "Recovering open file (header sector %d) from system table\n", sector);
+            openFile = openFiles[index];
+            lock->P();
+            refcounts[index]++;
+            lock->V();
+        } else {
+            FileHeader *hdr = new FileHeader();
+            hdr->FetchFrom(sector);
+            if (!hdr->isDirectory) {
+                // Name was found in directory and is a file
+                DEBUG('f', "New open file (header sector %d) added to system table\n", sector);
+	            openFile = new OpenFile(sector);
+                index = AddOpenFile(openFile);
+                if (index < 0) {
+                    openFile = NULL;
+                } else {
+                    lock->P();
+                    refcounts[index]++;
+                    lock->V();
+                }
+            }
+            delete hdr;
         }
-        delete hdr;
     }
     delete directory;
     return openFile;				// return NULL if not found
 }
+
+void FileSystem::Close(OpenFile *file) {
+    int index = SearchOpenFileWithSector(file->headerSector);
+    ASSERT(index >= 0);
+    lock->P();
+    refcounts[index]--;
+    if (refcounts[index] <= 0) {
+        DEBUG('f', "Refcount of open file index %d reached 0, deleting\n", index);
+        delete openFiles[index];
+        openFiles[index] = NULL;
+    }
+    lock->V();
+}
+
 
 //----------------------------------------------------------------------
 // FileSystem::Remove
@@ -358,20 +425,31 @@ bool FileSystem::Remove(const char *name)
     FileHeader *fileHdr;
     int sector;
     
+    lock->P();
     directory = new Directory(NumDirEntries);
     char *fileName;
     int parentDirSector;
     OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
     if (parentDirFile == NULL) {
-        return NULL;
+        lock->V();
+        return FALSE;
     }
     directory->FetchFrom(parentDirFile);
 
     sector = directory->Find(fileName);
     if (sector == -1) {
        delete directory;
+        lock->V();
        return FALSE;			 // file not found 
     }
+
+    lock->V();
+    if (SearchOpenFileWithSector(sector) >= 0) {
+        // File is open, we cannot remove it.
+        DEBUG('f', "Attempted to remove open file (header sector %d)\n", sector);
+        return FALSE;
+    }
+
     fileHdr = new FileHeader();
     fileHdr->FetchFrom(sector);
 
@@ -380,6 +458,7 @@ bool FileSystem::Remove(const char *name)
         Directory *dir = new Directory(NumDirEntries);
         dir->FetchFrom(dirFile);
         if (!dir->IsEmpty()) {
+        lock->V();
             return FALSE;
         }
         delete dirFile;
@@ -398,10 +477,12 @@ bool FileSystem::Remove(const char *name)
     delete fileHdr;
     delete directory;
     delete freeMap;
+        lock->V();
     return TRUE;
 } 
 
 int FileSystem::WriteToFile(OpenFile *file, const char *into, int numBytes) {
+    file->lock->P();
     BitMap *freeMap = new BitMap(NumSectors);
     freeMap->FetchFrom(freeMapFile);
     if (file->seekPosition + numBytes > file->hdr->FileLength() &&
@@ -411,6 +492,7 @@ int FileSystem::WriteToFile(OpenFile *file, const char *into, int numBytes) {
     freeMap->WriteBack(freeMapFile);
     int result = file->WriteAt(into, numBytes, file->seekPosition);
     file->seekPosition += result;
+    file->lock->V();
     return result;
 }
 
