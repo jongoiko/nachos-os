@@ -181,7 +181,7 @@ static void ExecuteSyscall(int syscallNumber) {
             }
 
             // fd0 = stdin
-            if (fd == 0) {
+            if (fd == 0 && currentThread->isFD0Console) {
                 int count = 0;
                 bool memError = false;
                 for (int i = 0; i < n_bytes; i++) {
@@ -255,7 +255,7 @@ static void ExecuteSyscall(int syscallNumber) {
             }
 
             // fd1 = stdout
-            if (fd == 1) {
+            if (fd == 1 && currentThread->isFD1Console) {
                 int count = 0;
                 bool memError = false;
 

@@ -44,6 +44,7 @@ Thread::Thread(const char *threadName) {
     }
     openFileMap->Mark(0); // Reserved for stdin
     openFileMap->Mark(1); // Reserved for stdout
+    isFD0Console = isFD1Console = TRUE;
 
 #ifdef USER_PROGRAM
     space = NULL;
@@ -444,7 +445,13 @@ int Thread::CloseOpenFile(int fd) {
         return -1;
     }
 
-    fileSystem->Close(openFilesArr[fd]);
+    if (fd == 0 && isFD0Console) {
+        isFD0Console = FALSE;
+    } else if (fd == 1 && isFD1Console) {
+        isFD1Console = FALSE;
+    } else {
+        fileSystem->Close(openFilesArr[fd]);
+    }
 
     openFilesArr[fd] = NULL;
     openFileMap->Clear(fd);

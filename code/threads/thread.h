@@ -108,6 +108,8 @@ class Thread {
     int CloseOpenFile(int fd);        // 0 ok, -1 error ,
                                       // removes the OpenFile pointer associated with the file descriptor
 
+    bool isFD0Console;
+    bool isFD1Console;
   private:
     // some of the private data for this class is listed above
 
