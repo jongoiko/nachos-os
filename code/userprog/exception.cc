@@ -178,7 +178,10 @@ static void ExecuteSyscall(int syscallNumber) {
             }
 
             OpenFile *f = currentThread->space->GetOpenFile(fd);
-        		// file exists check here
+            if (f == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
 
             char kbuf[BUFF_SIZE];
             int total = 0;
