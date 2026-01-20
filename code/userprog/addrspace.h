@@ -22,7 +22,6 @@
 #include <vector>
 
 #define UserStackSize 256 // increase this as necessary!
-#define MAX_OPEN_FILES 10
 
 // Structure to store information about the termination of thread : used for joining
 typedef struct _ThreadStateInfo {
@@ -79,11 +78,6 @@ class AddrSpace {
     // addOpenFile used in Open
     // GetOpenFile used in Read/Write for file descriptor
     // CloseOpenFile used in Close
-    int AddOpenFile(OpenFile* f);     // returns fd or -1 , finds a free slot in openFilesArr and adds the OpenFile pointer
-    OpenFile* GetOpenFile(int fd);    // returns pointer or NULL , finds the OpenFile pointer associated
-                                      // with the file descriptor to read/write
-    int CloseOpenFile(int fd);        // 0 ok, -1 error ,
-                                      // removes the OpenFile pointer associated with the file descriptor
 
   private:
     TranslationEntry *pageTable; // Assume linear page table translation
@@ -113,13 +107,6 @@ class AddrSpace {
     Semaphore *brkLock;
     const char *currentWorkingDirectory;
     Semaphore *currentWorkingDirectoryLock;
-
-    // added for step 5, action 2,
-    // file descriptor management
-    OpenFile* openFilesArr[MAX_OPEN_FILES];
-    BitMap* openFileMap;
-
-
 };
 
 #endif // ADDRSPACE_H

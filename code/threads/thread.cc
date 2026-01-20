@@ -38,6 +38,13 @@ Thread::Thread(const char *threadName) {
     stackTop = NULL;
     stack = NULL;
     status = JUST_CREATED;
+    openFileMap = new BitMap(MAX_OPEN_FILES);
+    for (int i = 0; i < MAX_OPEN_FILES; i++) {
+        openFilesArr[i] = NULL;
+    }
+    openFileMap->Mark(0); // Reserved for stdin
+    openFileMap->Mark(1); // Reserved for stdout
+
 #ifdef USER_PROGRAM
     space = NULL;
     // FBT: Need to initialize special registers of simulator to 0
@@ -62,6 +69,13 @@ Thread::Thread(const char *threadName) {
 
 Thread::~Thread() {
     DEBUG('t', "Deleting thread \"%s\"\n", name);
+
+    for (int i=0; i<MAX_OPEN_FILES; i++){
+        if (openFilesArr[i]){ // if the file is open 
+            delete openFilesArr[i];
+        }
+    }
+    delete openFileMap; // delete bitmap 
 
     ASSERT(this != currentThread);
     if (stack != NULL)
@@ -401,3 +415,37 @@ void Thread::RestoreUserState() {
         machine->WriteRegister(i, userRegisters[i]);
 }
 #endif
+
+int Thread::AddOpenFile(OpenFile* f) {
+    if (f == NULL) return -1;
+
+    int fd = openFileMap->Find();
+    if (fd == -1) return -1;
+
+    openFilesArr[fd] = f;
+    return fd;
+}
+
+OpenFile* Thread::GetOpenFile(int fd) { // check if it is set in bitmap too
+    if (fd < 0 || fd >= MAX_OPEN_FILES) {
+        return NULL;
+    }
+    if (!openFileMap->Test(fd)) {
+        return NULL;
+    }
+    return openFilesArr[fd];
+}
+
+int Thread::CloseOpenFile(int fd) {
+    if (fd < 0 || fd >= MAX_OPEN_FILES) {
+        return -1;
+    }
+    if (!openFileMap->Test(fd)) {
+        return -1;
+    }
+
+    delete openFilesArr[fd];
+    openFilesArr[fd] = NULL;
+    openFileMap->Clear(fd);
+    return 0;
+}
