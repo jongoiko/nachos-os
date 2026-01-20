@@ -20,6 +20,8 @@
 #include "noff.h"
 #include "system.h"
 #include "synch.h"
+#include "synchconsole.h"
+
 
 
 #include <strings.h> /* for bzero */
@@ -77,7 +79,7 @@ static void ReadAtVirtual(OpenFile *executable, int virtualaddr, int numBytes,
 //      "executable" is the file containing the object code to load into memory
 //----------------------------------------------------------------------
 
-AddrSpace::AddrSpace(OpenFile *executable) {
+AddrSpace::AddrSpace(OpenFile *executable){
     NoffHeader noffH;
     unsigned int i, size;
 
@@ -104,7 +106,7 @@ AddrSpace::AddrSpace(OpenFile *executable) {
     // at least until we have
     // virtual memory
 
-    const int numStacks = 4;
+    const int numStacks = 32;
     size += UserStackSize * numStacks;
     numPages = divRoundUp(size, PageSize);
     maxUserThreads = numStacks + 1;
@@ -159,6 +161,10 @@ AddrSpace::AddrSpace(OpenFile *executable) {
         ReadAtVirtual(executable, noffH.initData.virtualAddr, noffH.initData.size,
             noffH.initData.inFileAddr, pageTable, numPages);
     }
+
+    currentWorkingDirectoryLock = new Semaphore("cwd lock", 1);
+    currentWorkingDirectory = "/";
+
 }
 
 //----------------------------------------------------------------------
@@ -173,6 +179,8 @@ AddrSpace::~AddrSpace() {
     delete counter_lock;
     delete threads_done;
     delete brkLock;
+    delete currentWorkingDirectoryLock;
+
     // End of modification
 }
 
@@ -389,4 +397,17 @@ int AddrSpace::Sbrk(unsigned int n) {
     brk = pageTable[newNumPages - 1].virtualPage;
     brkLock->V();
     return startAddress;
+}
+
+const char* AddrSpace::GetCurrentWorkingDirectory() {
+    currentWorkingDirectoryLock->P();
+    const char *cwd = currentWorkingDirectory;
+    currentWorkingDirectoryLock->V();
+    return cwd;
+}
+
+void AddrSpace::SetCurrentWorkingDirectory(const char *dir) {
+    currentWorkingDirectoryLock->P();
+    currentWorkingDirectory = dir;
+    currentWorkingDirectoryLock->V();
 }

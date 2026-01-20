@@ -36,6 +36,17 @@ void SynchConsole::SynchPutChar(const char ch)
     IOWriteDone->V();
 }
 
+int SynchConsole::AsynchGetChar()
+{
+    IOReadDone->P();
+    int tmp = console->GetChar();
+    if (tmp != EOF) {
+        readAvail->P();
+    }
+    IOReadDone->V();
+    return tmp;
+}
+
 int SynchConsole::SynchGetChar()
 {
     IOReadDone->P();

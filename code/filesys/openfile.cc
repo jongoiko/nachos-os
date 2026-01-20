@@ -28,9 +28,11 @@
 
 OpenFile::OpenFile(int sector)
 { 
-    hdr = new FileHeader;
+    hdr = new FileHeader();
     hdr->FetchFrom(sector);
     seekPosition = 0;
+    headerSector = sector;
+    lock = new Semaphore("open file lock", 1);
 }
 
 //----------------------------------------------------------------------
@@ -41,6 +43,7 @@ OpenFile::OpenFile(int sector)
 OpenFile::~OpenFile()
 {
     delete hdr;
+    delete lock;
 }
 
 //----------------------------------------------------------------------
@@ -54,7 +57,9 @@ OpenFile::~OpenFile()
 void
 OpenFile::Seek(int position)
 {
+    lock->P();
     seekPosition = position;
+    lock->V();
 }	
 
 //----------------------------------------------------------------------
@@ -73,17 +78,11 @@ OpenFile::Seek(int position)
 int
 OpenFile::Read(char *into, int numBytes)
 {
-   int result = ReadAt(into, numBytes, seekPosition);
-   seekPosition += result;
-   return result;
-}
-
-int
-OpenFile::Write(const char *into, int numBytes)
-{
-   int result = WriteAt(into, numBytes, seekPosition);
-   seekPosition += result;
-   return result;
+    lock->P();
+    int result = ReadAt(into, numBytes, seekPosition);
+    seekPosition += result;
+    lock->V();
+    return result;
 }
 
 //----------------------------------------------------------------------
@@ -181,6 +180,7 @@ OpenFile::WriteAt(const char *from, int numBytes, int position)
         synchDisk->WriteSector(hdr->ByteToSector(i * SectorSize), 
 					&buf[(i - firstSector) * SectorSize]);
     delete [] buf;
+    hdr->WriteBack(headerSector);
     return numBytes;
 }
 

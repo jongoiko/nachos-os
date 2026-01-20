@@ -35,8 +35,11 @@
 #ifndef FS_H
 #define FS_H
 
+#define MAX_SYSTEM_OPEN_FILES 256
+
 #include "copyright.h"
 #include "openfile.h"
+#include "synch.h"
 
 #ifdef FILESYS_STUB 		// Temporarily implement file system calls as 
 				// calls to UNIX, until the real file system
@@ -74,10 +77,16 @@ class FileSystem {
 					// the disk, so initialize the directory
     					// and the bitmap of free blocks.
 
-    bool Create(const char *name, int initialSize);  	
+    bool Create(const char *name);
 					// Create a file (UNIX creat)
 
+    bool CreateDirectory(const char *name); // (Unix mkdir)
+
     OpenFile* Open(const char *name); 	// Open a file (UNIX open)
+
+    void Close(OpenFile *file);
+
+    int WriteToFile(OpenFile *file, const char *into, int numBytes);
 
     bool Remove(const char *name); 	// Delete a file (UNIX unlink)
 
@@ -85,11 +94,21 @@ class FileSystem {
 
     void Print();			// List all the files and their contents
 
+    bool DoesFileExist(const char *name, bool *isDirectory);
+
   private:
    OpenFile* freeMapFile;		// Bit map of free disk blocks,
 					// represented as a file
    OpenFile* directoryFile;		// "Root" directory -- list of 
 					// file names, represented as a file
+   bool CreateFileOrDirectory(const char *name, int initialSize, bool isDirectory);
+   Semaphore *lock;
+
+   OpenFile *openFiles[MAX_SYSTEM_OPEN_FILES];
+   int refcounts[MAX_SYSTEM_OPEN_FILES];
+
+   int SearchOpenFileWithSector(int sector);
+   int AddOpenFile(OpenFile *file);
 };
 
 #endif // FILESYS
