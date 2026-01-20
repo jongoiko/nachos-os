@@ -21,7 +21,7 @@
 #include "synch.h"
 #include <vector>
 
-#define UserStackSize 256 // increase this as necessary!
+#define UserStackSize 32768 // increase this as necessary!
 #define MAX_OPEN_FILES 10
 
 // Structure to store information about the termination of thread : used for joining
