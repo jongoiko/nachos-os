@@ -35,6 +35,8 @@
 #ifndef FS_H
 #define FS_H
 
+#define MAX_SYSTEM_OPEN_FILES 256
+
 #include "copyright.h"
 #include "openfile.h"
 #include "synch.h"
@@ -82,6 +84,8 @@ class FileSystem {
 
     OpenFile* Open(const char *name); 	// Open a file (UNIX open)
 
+    void Close(OpenFile *file);
+
     int WriteToFile(OpenFile *file, const char *into, int numBytes);
 
     bool Remove(const char *name); 	// Delete a file (UNIX unlink)
@@ -99,6 +103,12 @@ class FileSystem {
 					// file names, represented as a file
    bool CreateFileOrDirectory(const char *name, int initialSize, bool isDirectory);
    Semaphore *lock;
+
+   OpenFile *openFiles[MAX_SYSTEM_OPEN_FILES];
+   int refcounts[MAX_SYSTEM_OPEN_FILES];
+
+   int SearchOpenFileWithSector(int sector);
+   int AddOpenFile(OpenFile *file);
 };
 
 #endif // FILESYS

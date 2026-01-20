@@ -444,7 +444,8 @@ int Thread::CloseOpenFile(int fd) {
         return -1;
     }
 
-    delete openFilesArr[fd];
+    fileSystem->Close(openFilesArr[fd]);
+
     openFilesArr[fd] = NULL;
     openFileMap->Clear(fd);
     return 0;

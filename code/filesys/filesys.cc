@@ -85,6 +85,10 @@ FileSystem::FileSystem(bool format)
     DEBUG('f', "Initializing the file system.\n");
     DEBUG('f', "Maximum file size is %u bytes.\n", FileHeader::MaximumFileSizeBytes());
     lock = new Semaphore("global file system semaphore", 1);
+    for (int i = 0; i < MAX_SYSTEM_OPEN_FILES; i++) {
+        openFiles[i] = NULL;
+        refcounts[i] = 0;
+    }
     if (format) {
         BitMap *freeMap = new BitMap(NumSectors);
         Directory *directory = new Directory(NumDirEntries);
@@ -314,6 +318,33 @@ FileSystem::CreateDirectory(const char *name) {
 //	"name" -- the text name of the file to be opened
 //----------------------------------------------------------------------
 
+// If a file with header sector "sector" is open, return its index in the table,
+// otherwise -1.
+int FileSystem::SearchOpenFileWithSector(int sector) {
+    lock->P();
+    for (int i = 0; i < MAX_SYSTEM_OPEN_FILES; i++) {
+        if (openFiles[i] && openFiles[i]->headerSector == sector) {
+            lock->V();
+            return i;
+        }
+    }
+    lock->V();
+    return -1;
+}
+
+int FileSystem::AddOpenFile(OpenFile *file) {
+    lock->P();
+    for (int i = 0; i < MAX_SYSTEM_OPEN_FILES; i++) {
+        if (!openFiles[i]) {
+            openFiles[i] = file;
+            lock->V();
+            return i;
+        }
+    }
+    lock->V();
+    return -1;
+}
+
 OpenFile *FileSystem::Open(const char *name)
 { 
     Directory *directory = new Directory(NumDirEntries);
@@ -329,17 +360,49 @@ OpenFile *FileSystem::Open(const char *name)
     DEBUG('f', "Opening file %s\n", name);
     int sector = directory->Find(fileName); 
     if (sector >= 0) {
-        FileHeader *hdr = new FileHeader();
-        hdr->FetchFrom(sector);
-        if (!hdr->isDirectory) {
-            // Name was found in directory and is a file
-	        openFile = new OpenFile(sector);
+        int index = SearchOpenFileWithSector(sector);
+        if (index >= 0) {
+            DEBUG('f', "Recovering open file (header sector %d) from system table\n", sector);
+            openFile = openFiles[index];
+            lock->P();
+            refcounts[index]++;
+            lock->V();
+        } else {
+            FileHeader *hdr = new FileHeader();
+            hdr->FetchFrom(sector);
+            if (!hdr->isDirectory) {
+                // Name was found in directory and is a file
+                DEBUG('f', "New open file (header sector %d) added to system table\n", sector);
+	            openFile = new OpenFile(sector);
+                index = AddOpenFile(openFile);
+                if (index < 0) {
+                    openFile = NULL;
+                } else {
+                    lock->P();
+                    refcounts[index]++;
+                    lock->V();
+                }
+            }
+            delete hdr;
         }
-        delete hdr;
     }
     delete directory;
     return openFile;				// return NULL if not found
 }
+
+void FileSystem::Close(OpenFile *file) {
+    int index = SearchOpenFileWithSector(file->headerSector);
+    ASSERT(index >= 0);
+    lock->P();
+    refcounts[index]--;
+    if (refcounts[index] <= 0) {
+        DEBUG('f', "Refcount of open file index %d reached 0, deleting\n", index);
+        delete openFiles[index];
+        openFiles[index] = NULL;
+    }
+    lock->V();
+}
+
 
 //----------------------------------------------------------------------
 // FileSystem::Remove
@@ -369,7 +432,7 @@ bool FileSystem::Remove(const char *name)
     OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
     if (parentDirFile == NULL) {
         lock->V();
-        return NULL;
+        return FALSE;
     }
     directory->FetchFrom(parentDirFile);
 
@@ -379,6 +442,14 @@ bool FileSystem::Remove(const char *name)
         lock->V();
        return FALSE;			 // file not found 
     }
+
+    lock->V();
+    if (SearchOpenFileWithSector(sector) >= 0) {
+        // File is open, we cannot remove it.
+        DEBUG('f', "Attempted to remove open file (header sector %d)\n", sector);
+        return FALSE;
+    }
+
     fileHdr = new FileHeader();
     fileHdr->FetchFrom(sector);
 
