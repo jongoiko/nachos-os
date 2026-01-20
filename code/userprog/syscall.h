@@ -51,6 +51,7 @@
 #define SC_Remove 30
 #define SC_Tell 31
 #define SC_GetFileLength 32
+#define SC_AsynchGetChar 34
 
 #ifdef IN_USER_MODE
 
@@ -165,6 +166,8 @@ void PutChar(char c);
 /* Read a character from standard input.
  */
 int GetChar(void);
+
+int AsynchGetChar(void);
 
 /* Read at most one less than size characters from standard input and store them
  * into the buffer pointed to by s. Reading stops after an EOF or a newline. If a
