@@ -402,6 +402,7 @@ bool FileSystem::Remove(const char *name)
 } 
 
 int FileSystem::WriteToFile(OpenFile *file, const char *into, int numBytes) {
+    file->lock->P();
     BitMap *freeMap = new BitMap(NumSectors);
     freeMap->FetchFrom(freeMapFile);
     if (file->seekPosition + numBytes > file->hdr->FileLength() &&
@@ -411,6 +412,7 @@ int FileSystem::WriteToFile(OpenFile *file, const char *into, int numBytes) {
     freeMap->WriteBack(freeMapFile);
     int result = file->WriteAt(into, numBytes, file->seekPosition);
     file->seekPosition += result;
+    file->lock->V();
     return result;
 }
 
