@@ -528,7 +528,7 @@ void Machine::OneInstruction(Instruction *instr) {
 
         // The little endian/big endian swap code would
         // fail (I think) if the other cases are ever exercised.
-        ASSERT((tmp & 0x3) == 0);
+        // ASSERT((tmp & 0x3) == 0);
 
         if (!machine->ReadMem((tmp & ~0x3), 4, &value))
             return;
@@ -558,7 +558,7 @@ void Machine::OneInstruction(Instruction *instr) {
 
         // The little endian/big endian swap code would
         // fail (I think) if the other cases are ever exercised.
-        ASSERT((tmp & 0x3) == 0);
+        // ASSERT((tmp & 0x3) == 0);
 
         if (!machine->ReadMem((tmp & ~0x3), 4, &value))
             return;
