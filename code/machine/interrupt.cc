@@ -229,22 +229,41 @@ void Interrupt::Idle() {
 //----------------------------------------------------------------------
 void Interrupt::Halt() {
 #ifdef USER_PROGRAM
-    currentThread->space->wait_for_threads();
+    if (currentThread->space != NULL) {
+        currentThread->space->wait_for_threads();
+
+    }
+    
     numRunningProcessesLock->P();
     numRunningProcesses--;
-    bool lastProcess = numRunningProcesses == 0;
+    bool lastProcess = numRunningProcesses <= 0;
     numRunningProcessesLock->V();
-    currentThread->space->FreePages();
-    currentThread->space->terminationCondVar->V();
+
+    if (currentThread->space != NULL) {
+        currentThread->space->FreePages();
+        currentThread->space->terminationCondVar->V();
+    }
+
     if (lastProcess) {
+#ifdef NETWORK
+        printf("\nWaiting for the network to end the connection\n");
+        protocol->EndConnection();
+#endif
         printf("\nLast process: machine halting!\n\n");
         stats->Print();
         Cleanup();
     } else {
+        if (currentThread->space != NULL)
         currentThread->space->FinishThread(currentThread->threadStackID);
         currentThread->Finish();
     }
 #else
+
+#ifdef NETWORK
+    printf("\nWaiting for the network to end the connection\n");
+    protocol->EndConnection();
+#endif
+
     printf("Machine halting!\n\n");
     stats->Print();
     Cleanup(); // Never returns.

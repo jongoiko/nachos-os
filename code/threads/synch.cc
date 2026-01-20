@@ -108,12 +108,83 @@ void Lock::Release() {
     sem->V();
 }
 
-Condition::Condition(const char *debugName) {}
+void Lock::Acquire() {
+        IntStatus oldLevel = interrupt->SetLevel(IntOff); // disable interrupts
+        ASSERT(!isHeldByCurrentThread()); // just to check
 
-Condition::~Condition() {}
 
-void Condition::Wait(Lock *conditionLock) { ASSERT(FALSE); }
+        while (holder != NULL) { // while (value == 0) in sem
+            queue->Append((void *)currentThread); // so go to sleep
+            currentThread->Sleep();
+        }
 
-void Condition::Signal(Lock *conditionLock) {}
+        holder = currentThread; // acquire the lock
 
-void Condition::Broadcast(Lock *conditionLock) {}
+        (void)interrupt->SetLevel(oldLevel); // re-enable interrupts
+}
+
+void Lock::Release() {
+    Thread *thread;
+    IntStatus oldLevel = interrupt->SetLevel(IntOff); // disable interrupts
+
+    ASSERT(isHeldByCurrentThread()); // to check only the holder can release
+    holder = NULL; // release the lock
+
+    thread = (Thread *)queue->Remove();
+    if (thread != NULL) {
+        scheduler->ReadyToRun(thread);
+    }
+    (void)interrupt->SetLevel(oldLevel); // re-enable interrupts
+}
+
+Condition::Condition(const char *debugName) {
+    name = debugName;
+    wait_queue = new List;
+}
+
+Condition::~Condition() { delete wait_queue; }
+
+void Condition::Wait(Lock *conditionLock) { 
+    // ASSERT(FALSE);
+
+    IntStatus oldLevel = interrupt->SetLevel(IntOff); // disable interrupts
+    wait_queue->Append((void *)currentThread);
+    conditionLock->Release();
+
+    //thread goes to sleep ...
+
+    currentThread->Sleep();
+
+    // when it comes back from sleep :
+    conditionLock->Acquire();
+    // is it the right place tho ? (for interrupt)
+    (void)interrupt->SetLevel(oldLevel); // re-enable interrupts
+}
+
+void Condition::Signal(Lock *conditionLock) {
+    Thread *thread;
+    ASSERT(conditionLock->isHeldByCurrentThread()); // check if the lock is held by current thread
+
+    IntStatus oldLevel = interrupt->SetLevel(IntOff); // disable interrupts
+// you remove one thread from the wait queue
+    thread = (Thread *)wait_queue->Remove();
+
+    if (thread != NULL) {
+        scheduler->ReadyToRun(thread);
+    }
+
+    (void)interrupt->SetLevel(oldLevel); // re-enable interrupts
+}
+
+void Condition::Broadcast(Lock *conditionLock) {
+    Thread *thread;
+    ASSERT(conditionLock->isHeldByCurrentThread()); // check if the lock is held by current thread
+
+    IntStatus oldLevel = interrupt->SetLevel(IntOff); // disable interrupts
+
+    while ((thread = (Thread *)wait_queue->Remove()) != NULL) {
+        scheduler->ReadyToRun(thread);
+    }
+    (void)interrupt->SetLevel(oldLevel); // re-enable interrupts
+
+}

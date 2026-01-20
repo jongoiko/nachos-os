@@ -38,7 +38,8 @@ Semaphore *numRunningProcessesLock;
 #endif
 
 #ifdef NETWORK
-PostOffice *postOffice;
+// PostOffice *postOffice;
+Protocol *protocol;
 #endif
 
 // External definition, to allow us to take a pointer to this function
@@ -90,6 +91,7 @@ void Initialize(int argc, char **argv) {
 #ifdef NETWORK
     double rely = 1; // network reliability
     int netname = 0; // UNIX socket name
+    int outaddr = 0;
 #endif
 
     for (argc--, argv++; argc > 0; argc -= argCount, argv += argCount) {
@@ -124,6 +126,10 @@ void Initialize(int argc, char **argv) {
         } else if (!strcmp(*argv, "-m")) {
             ASSERT(argc > 1);
             netname = atoi(*(argv + 1));
+            argCount = 2;
+        } else if (!strcmp(*argv, "-o")) {
+            ASSERT(argc > 1);
+            outaddr = atoi(*(argv + 1));
             argCount = 2;
         }
 #endif
@@ -166,7 +172,8 @@ void Initialize(int argc, char **argv) {
 #endif
 
 #ifdef NETWORK
-    postOffice = new PostOffice(netname, rely, 10);
+    // postOffice = new PostOffice(netname, rely, 10);
+    protocol = new Protocol(netname, outaddr, rely, 10);
 #endif
 }
 
@@ -177,7 +184,8 @@ void Initialize(int argc, char **argv) {
 void Cleanup() {
     printf("\nCleaning up...\n");
 #ifdef NETWORK
-    delete postOffice;
+    // delete postOffice;
+    delete protocol;
 #endif
 
 #ifdef USER_PROGRAM
