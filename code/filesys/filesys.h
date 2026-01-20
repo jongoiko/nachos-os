@@ -37,6 +37,7 @@
 
 #include "copyright.h"
 #include "openfile.h"
+#include "synch.h"
 
 #ifdef FILESYS_STUB 		// Temporarily implement file system calls as 
 				// calls to UNIX, until the real file system
@@ -97,6 +98,7 @@ class FileSystem {
    OpenFile* directoryFile;		// "Root" directory -- list of 
 					// file names, represented as a file
    bool CreateFileOrDirectory(const char *name, int initialSize, bool isDirectory);
+   Semaphore *lock;
 };
 
 #endif // FILESYS

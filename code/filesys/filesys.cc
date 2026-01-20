@@ -84,6 +84,7 @@ FileSystem::FileSystem(bool format)
     ASSERT(sizeof(FileHeader) == SectorSize);
     DEBUG('f', "Initializing the file system.\n");
     DEBUG('f', "Maximum file size is %u bytes.\n", FileHeader::MaximumFileSizeBytes());
+    lock = new Semaphore("global file system semaphore", 1);
     if (format) {
         BitMap *freeMap = new BitMap(NumSectors);
         Directory *directory = new Directory(NumDirEntries);
@@ -210,11 +211,13 @@ FileSystem::CreateFileOrDirectory(const char *name, int initialSize, bool isDire
     int sector;
     bool success;
 
+    lock->P();
     directory = new Directory(NumDirEntries);
     char *fileName;
     int parentDirSector;
     OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
     if (parentDirFile == NULL) {
+        lock->V();
         return FALSE;
     }
     directory->FetchFrom(parentDirFile);
@@ -256,6 +259,7 @@ FileSystem::CreateFileOrDirectory(const char *name, int initialSize, bool isDire
         delete freeMap;
     }
     delete directory;
+    lock->V();
     return success;
 }
 
@@ -358,11 +362,13 @@ bool FileSystem::Remove(const char *name)
     FileHeader *fileHdr;
     int sector;
     
+    lock->P();
     directory = new Directory(NumDirEntries);
     char *fileName;
     int parentDirSector;
     OpenFile *parentDirFile = getParentDirectory(name, directoryFile, &fileName, &parentDirSector);
     if (parentDirFile == NULL) {
+        lock->V();
         return NULL;
     }
     directory->FetchFrom(parentDirFile);
@@ -370,6 +376,7 @@ bool FileSystem::Remove(const char *name)
     sector = directory->Find(fileName);
     if (sector == -1) {
        delete directory;
+        lock->V();
        return FALSE;			 // file not found 
     }
     fileHdr = new FileHeader();
@@ -380,6 +387,7 @@ bool FileSystem::Remove(const char *name)
         Directory *dir = new Directory(NumDirEntries);
         dir->FetchFrom(dirFile);
         if (!dir->IsEmpty()) {
+        lock->V();
             return FALSE;
         }
         delete dirFile;
@@ -398,6 +406,7 @@ bool FileSystem::Remove(const char *name)
     delete fileHdr;
     delete directory;
     delete freeMap;
+        lock->V();
     return TRUE;
 } 
 
