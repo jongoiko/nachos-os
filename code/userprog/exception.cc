@@ -109,6 +109,7 @@ static void removeDuplicateSlashes(std::string *str) {
         } else {
             if (removing) {
                 str->erase(i, 1);
+                i--;
             }
             removing = true;
         }
