@@ -113,7 +113,7 @@ typedef int OpenFileId;
 
 /* Create a Nachos file, with "name" */
 // explanation : function sign changed, returns 0 on success, -1 on failure
-void Create(char *name);
+int Create(char *name);
 
 /* Open the Nachos file "name", and return an "OpenFileId" that can
  * be used to read and write to the file.
