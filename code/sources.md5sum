@@ -1,7 +1,7 @@
 ffe31f2f6f4d373043f92ebd021d6c9f  -
 c94cca38228057d75e6334317157ad5a  ../Makefile
 c91c62796d511930602b794c3c64a191  ../Makefile.define-origin
-3eeadebdd7bcf187d635084029906fc3  ../Makefile.rules-nachos
+8ba6bb30ab06e38d00d53603af6bb94d  ../Makefile.rules-nachos
 698abf118aea3db409b50106d5c304b2  ../Makefile.sysdep
 e17aba28fa4f828db84e0ba633199790  ../machine/console.h
 422216e6be268050442cecdd58bcb302  ../machine/disk.h

@@ -192,9 +192,10 @@ clean::
 # Add include directories from the list in INCDIRS
 #$$(warning $$(call addprefix-dir,$2,$4): CPPFLAGS += $$(call serie-get-CPPFLAGS,$1))
 $$(call addprefix-dir,$2,$4): CPPFLAGS += $$(call serie-get-CPPFLAGS,$1)
-$$(call addprefix-dir,$2,$4): CFLAGS += -DIN_USER_MODE -Wall
+# We add no-dangling-pointer as a small workaround to compile DOOM on Mandelbrot.
+$$(call addprefix-dir,$2,$4): CFLAGS += -DIN_USER_MODE -Wall  -Wno-dangling-pointer
 $$(call addprefix-dir,$2,$(4:%.o=%.s)): CPPFLAGS += $$(call serie-get-CPPFLAGS,$1)
-$$(call addprefix-dir,$2,$(4:%.o=%.s)): CFLAGS += -DIN_USER_MODE -Wall
+$$(call addprefix-dir,$2,$(4:%.o=%.s)): CFLAGS += -DIN_USER_MODE -Wall -Wno-dangling-pointer
 
 $$(foreach source,$$(filter %.c,$3), \
   $$(eval $$(call gen-rules-C,MIPS,$2,$$(source))))
