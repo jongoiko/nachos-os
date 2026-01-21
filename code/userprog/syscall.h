@@ -217,7 +217,7 @@ void UserThreadJoin(int threadID);
  */
 typedef int sem_t;
 
-int SemaphoreCreate(sem_t *s, int n);
+void SemaphoreCreate(sem_t *s, int n);
 int SemaphoreP(sem_t *s);
 int SemaphoreV(sem_t *s);
 
