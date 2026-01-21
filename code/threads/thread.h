@@ -52,7 +52,7 @@
 
 // Size of the thread's private execution stack.
 // WATCH OUT IF THIS ISN'T BIG ENOUGH!!!!!
-#define StackSize (4 * 1024) // in words
+#define StackSize (64 * 1024) // in words
 
 #define MAX_OPEN_FILES 10
 
