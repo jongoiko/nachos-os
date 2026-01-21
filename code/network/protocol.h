@@ -5,7 +5,7 @@
 
 #include "post.h"
 
-#define TEMPO NetworkTime * 5
+#define TEMPO 100000
 #define MAXREEMISIONS 5
 
 /**
@@ -38,18 +38,24 @@ class ProtocolPacket {
         char data[MaxProtocolPacketSize];
 };
 
+
+enum ConnexionState {
+    C_NOCONNEXION,
+    C_ISSTARTING,
+    C_ISESTABLISHED,
+    C_ISFAILED,
+    C_ISENDING,
+    C_ISENDED,
+};
+
 /**
  * 
  */
-class ConnexionState {
+class Connexion {
     public :
-        ConnexionState(bool connStart, bool connEsta, bool connStop, bool connEnd, bool connFail, NetworkAddress farAddr);
+        Connexion(ConnexionState newState, NetworkAddress farAddr);
 
-        bool connIsStarting;
-        bool connEstablished;
-        bool connFailed;
-        bool connIsEnding;
-        bool connEnded;
+        ConnexionState state;
         NetworkAddress to;
 };
 
@@ -149,7 +155,7 @@ class Protocol {
         /**
          * 
          */
-        ConnexionState *connState;
+        Connexion *conn;
         /**
          * 
          */
