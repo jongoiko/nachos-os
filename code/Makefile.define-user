@@ -85,7 +85,7 @@ USER_FLAVORS=step6
 # to the personal flavors
 # USER_FLAVORS=step2 step5 mynetwork final
 
-$(eval $(call define-flavor,step6,userprog filesys-stub network,\
+$(eval $(call define-flavor,step6,userprog filesys network,\
     synchconsole.cc userthread.cc frameprovider.cc protocol.cc))
 # $(eval $(call define-flavor,mynetwork,userprog filesys-stub network, \
 #     synchconsole.cc userthread.cc))
