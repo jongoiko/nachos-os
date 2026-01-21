@@ -55,9 +55,10 @@ unsigned int DG_GetTicksMs()
     return x += 100;
 }
 
-static unsigned short toDoomKey(int key) {
+static unsigned short toDoomKey(int key, int *isKey) {
+    *isKey = 1;
     switch (key) {
-        case '\n': return KEY_ENTER; break;
+        case 'p': return KEY_ENTER; break;
         case 'x': return KEY_ESCAPE; break;
         case 'w': return KEY_UPARROW; break;
         case 'a': return KEY_LEFTARROW; break;
@@ -65,6 +66,7 @@ static unsigned short toDoomKey(int key) {
         case 'd': return KEY_RIGHTARROW; break;
         case ' ': return KEY_USE; break;
     }
+    *isKey = 0;
     return key;
 }
 
@@ -76,8 +78,9 @@ int DG_GetKey(int* pressed, unsigned char* doomKey)
         return 0;
     }
     *pressed = 1;
-    *doomKey = toDoomKey(key);
-    return 1;
+    int isKey;
+    *doomKey = toDoomKey(key, &isKey);
+    return isKey;
 }
 
 void DG_SetWindowTitle(const char *title)
