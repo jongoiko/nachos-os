@@ -20,6 +20,7 @@ void ThreadFunc(void * arg) {
     for (int loop = 0; loop < 1000000; loop++) {
         ;;
     }
+    PutString("thread finished\n");
     UserThreadExit();
 }
 
