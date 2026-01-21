@@ -139,7 +139,7 @@ int Tell(OpenFileId id);
 int GetFileLength(OpenFileId id);
 
 /* Close the file, we're done reading and writing to it. */
-void Close(OpenFileId id);
+int Close(OpenFileId id);
 
 int CreateDirectory(char *name);
 
