@@ -106,7 +106,7 @@ AddrSpace::AddrSpace(OpenFile *executable){
     // at least until we have
     // virtual memory
 
-    const int numStacks = 8;
+    const int numStacks = 32;
     size += UserStackSize * numStacks;
     numPages = divRoundUp(size, PageSize);
     maxUserThreads = numStacks + 1;
