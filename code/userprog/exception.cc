@@ -426,7 +426,12 @@ static void ExecuteSyscall(int syscallNumber) {
         case SC_ForkExec: {
             char buffer[MAX_STRING_SIZE];
             copyStringFromMachine(arg1, buffer, sizeof(buffer) - 1);
-            OpenFile *executable = fileSystem->Open(buffer);
+            std::string *dirPath = appendWorkingDirectory(buffer);
+            if (dirPath == NULL) {
+                machine->WriteRegister(2, -1);
+                break;
+            }
+            OpenFile *executable = fileSystem->Open(dirPath->c_str());
             if (executable == NULL) {
                 machine->WriteRegister(2, -1);
                 break;
