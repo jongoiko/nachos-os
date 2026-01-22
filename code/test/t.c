@@ -5,7 +5,7 @@ int main() {
 
     int fd = Open("t");
 
-    Write("HELLO this is team i speaking lets test broooo long long long msg\n", 66, fd);
+    Write("HELLO this is team i speaking lets test long long long msg\n", 60, fd);
 
     Close(fd);
     return 0;

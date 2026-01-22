@@ -27,7 +27,7 @@ int main() {
     
     //test 3 : write into the created file
 
-    char *msg = "Hello bouffon!\0";
+    char *msg = "Hello world!\0";
     int bytesWritten = Write(msg, 14, fd); //same fd we opened
     PutInt(bytesWritten);
 
@@ -55,7 +55,7 @@ int main() {
     } // but how can i see what is in the buffer?
 
     buffer[bytesRead] = '\0';
-    PutString(buffer); // should print "Hello bouffon!" on the console  
+    PutString(buffer); // should print "Hello world!" on the console  
 
     Close(fd); // i want to change the semantics of close maybe?? making it return true/false so that we know if the file is closed ?? 
     // or we should print the number of pointers that are pointing to the file (so that we know how many processes are using it)

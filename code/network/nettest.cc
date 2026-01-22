@@ -78,7 +78,7 @@ MailTest(int farAddr)
 void RingTest(int farAddr) {
     // PacketHeader outPktHdr, inPktHdr;
     // MailHeader outMailHdr, inMailHdr;
-    // const char *data = "Moai ";
+    // const char *data = "Hello";
     // char buffer[MaxMailSize];
 
     // // construct packet, mail header for original message
@@ -120,7 +120,7 @@ void ProtocolTest(int farAddr) {
     ProtocolHeader outProtHdr, inProtHdr;
     PacketHeader outPktHdr, inPktHdr;
     MailHeader outMailHdr, inMailHdr;
-    const char *data = "Moai";
+    const char *data = "Hello";
     char buffer[MaxProtocolPacketSize];
 
     // construct packet, mail header for original message
