@@ -94,9 +94,9 @@ static void execNewProcess(int arg) {
     AddrSpace *space = currentThread->space;
     space->InitRegisters();
     space->RestoreState();
+    currentThread->threadStackID = space->GetNewThreadStackID();
     machine->WriteRegister(StackReg,
         space->GetThreadStackIDStackTop(currentThread->threadStackID));
-    currentThread->threadStackID = space->GetNewThreadStackID();
     machine->Run();
     ASSERT(FALSE);
 }
